@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "purpose": "verifiable WeighIn package build provenance",
-  "source_revision": "4a2fb8fad68fa1831a3f5296e6b9c7240e9ca6f2",
+  "source_revision": "cc63b7af710f2000d6846d8a41f057b09aa1a6e2",
   "tools": {
     "node": "v24.11.1",
     "npm": "11.6.2"
@@ -33,11 +33,11 @@
     },
     {
       "path": "package-lock.json",
-      "sha256": "1b81e1ac23221cd0ba7a707d29992516b9bcd59d3b9bcc0d02b18ae7ef813d57"
+      "sha256": "8f29ef9b109bf68a50ed8d37f29aea8adc9abfadd5d4f1d84cbf1e97bc1198af"
     },
     {
       "path": "package.json",
-      "sha256": "576b2b54fa776fa6aaf279f28e10b971df57283a060aabe6f1377c1f1e1e6077"
+      "sha256": "70d3fb042baf2ce83ff9db011d9fda60c1b999cc79361b452a535c04315eb8e3"
     },
     {
       "path": "src/account.ts",

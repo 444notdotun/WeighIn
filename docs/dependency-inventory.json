@@ -19539,21 +19539,21 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/vite@7.3.7",
+      "bom-ref": "pkg:npm/vite@7.3.8",
       "name": "vite",
-      "version": "7.3.7",
-      "purl": "pkg:npm/vite@7.3.7",
+      "version": "7.3.8",
+      "purl": "pkg:npm/vite@7.3.8",
       "scope": "excluded",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "0071334ce44c6e2effeda5e9ef0eca679f8309475278bb09cf482b63cc47a5cf431dd61bd2f42ee83a897e6dad3b0de00c4c4d80f8272535f133ab326051da08"
+          "content": "ded4e2efc3002a1564f61f986555cc43c3ce9a7789b84f7b4143c05ad260847ce11fb040ca2a90382d8a661d4358eb2efd4481d9c4578739cf07269a6ef6177f"
         }
       ],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/vite/-/vite-7.3.7.tgz"
+          "url": "https://registry.npmjs.org/vite/-/vite-7.3.8.tgz"
         }
       ],
       "properties": [
@@ -19567,7 +19567,7 @@
         },
         {
           "name": "weighin:lock-integrity",
-          "value": "sha512-AHEzTORMbi7/7aXp7w7KZ5+DCUdSeLsJz0grY8xHpc9DHdYb0vQu6DqJfm2tOw3gDExNgPgnJTXxM6syYFHaCA=="
+          "value": "sha512-3tTi78MAKhVk9h+YZVXMQ8POmneJuE97QUPAWtJghHzhH7BAyiqQOC2KZh1DWOsu/USB2cRXhznPByaabvYXfw=="
         },
         {
           "name": "weighin:lockfile",
@@ -19575,7 +19575,7 @@
         },
         {
           "name": "weighin:resolved-source",
-          "value": "https://registry.npmjs.org/vite/-/vite-7.3.7.tgz"
+          "value": "https://registry.npmjs.org/vite/-/vite-7.3.8.tgz"
         }
       ]
     },
@@ -22444,7 +22444,7 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:npm/vite@7.3.7",
+      "ref": "pkg:npm/vite@7.3.8",
       "dependsOn": [
         "pkg:npm/esbuild@0.28.2",
         "pkg:npm/fdir@6.5.0",
@@ -22476,7 +22476,7 @@
         "pkg:npm/tinyexec@1.3.1",
         "pkg:npm/tinyglobby@0.2.17",
         "pkg:npm/tinyrainbow@3.2.0",
-        "pkg:npm/vite@7.3.7",
+        "pkg:npm/vite@7.3.8",
         "pkg:npm/why-is-node-running@2.3.0"
       ]
     },
@@ -22502,6 +22502,7 @@
         "pkg:npm/prettier@3.9.6",
         "pkg:npm/toml@5.0.1",
         "pkg:npm/typescript@5.9.3",
+        "pkg:npm/vite@7.3.8",
         "pkg:npm/vitest@4.1.12",
         "pkg:npm/yaml@2.9.1",
         "pkg:npm/zod@4.6.7"
