@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   enforceThresholds,
   GlobalThresholds,
+  resolveEffectivePolicy,
   WeighinConfig,
 } from "../src/threshold";
 import {
@@ -724,6 +725,36 @@ describe("enforceThresholds", () => {
           aggregateConfig,
         ),
       ).toEqual([]);
+    });
+
+    it("reports aggregate-only budgets as an active policy", () => {
+      const config: WeighinConfig = {
+        aggregates: {
+          "flow-cpu": {
+            members: [{ function_name: "test-fn" }],
+            limits: { cpu_instructions: 1000 },
+            thresholds: { memory_bytes: "strict_zero_tolerance" },
+          },
+        },
+      };
+      const diff = createBenchmarkDiff("cpu_instructions", 100, 100, config);
+
+      const policy = resolveEffectivePolicy(diff, config);
+
+      expect(policy.status).toBe("active");
+      expect(policy.report_only).toBe(false);
+      expect(policy.rules).toContainEqual({
+        target: "aggregate:flow-cpu",
+        metric: "cpu_instructions",
+        rule: "absolute_limit(1000)",
+        source: "aggregate",
+      });
+      expect(policy.rules).toContainEqual({
+        target: "aggregate:flow-cpu",
+        metric: "memory_bytes",
+        rule: "strict_zero_tolerance",
+        source: "aggregate",
+      });
     });
   });
 });

@@ -10,7 +10,7 @@ import {
   runMeasurement,
 } from "./measurement";
 import { parseFixtures } from "./identity";
-import { diffBenchmarks, type DiffResult } from "./diff";
+import { diffBenchmarks } from "./diff";
 import { enforceThresholds, loadConfig } from "./threshold";
 import { discoverSdkAssociations, formatSdkVersions } from "./sdk-version";
 import { redactEndpointSecrets, sanitizeEndpoint } from "./endpoint";
@@ -514,7 +514,6 @@ async function main() {
       : [headResults];
 
     // If base fixtures path is provided, measure base and compute diff
-    let config: import("./threshold").WeighinConfig | null = null;
     let violations: import("./threshold").Violation[] = [];
     let totalBenchmarks = 0;
     let benchmarksWithViolations = new Set<string>();
@@ -530,7 +529,7 @@ async function main() {
       });
 
       const diff = diffBenchmarks(baseResults, headResultsArray);
-      config = loadConfig("weighin.toml");
+      const config = loadConfig("weighin.toml");
       violations = enforceThresholds(diff, config);
 
       // Count total benchmarks from head results
@@ -544,46 +543,31 @@ async function main() {
         benchmarksWithViolations.add(key);
       }
     } else {
-      // No base comparison: all measured benchmarks are tracked for violation counts
+      // Single-fixture mode measures only; policy enforcement requires a BASE/HEAD diff.
       totalBenchmarks = headResultsArray.flatMap(
         (c) => c.benchmarks ?? [],
       ).length;
-      config = loadConfig("weighin.toml");
-      violations = enforceThresholds(
-        {
-          contracts: [],
-          hasRegression: false,
-          newContracts: [],
-          removedContracts: [],
-        } as DiffResult,
-        config,
+      console.log(
+        `✔ Measurement complete: ${totalBenchmarks} ${totalBenchmarks === 1 ? "benchmark" : "benchmarks"} measured`,
       );
-      // Without base comparison, still track violations from config enforcement
-      for (const v of violations) {
-        const key = `${v.function_name ?? "unknown"}:${v.case_id ?? "no-case"}`;
-        benchmarksWithViolations.add(key);
-      }
     }
 
-    // Determine counts
-    const violationCount = violations.length;
-    const allPassed = violationCount === 0;
+    if (baseFixturesPath) {
+      const violationCount = violations.length;
+      const allPassed = violationCount === 0;
+      const passedCount = totalBenchmarks - benchmarksWithViolations.size;
+      const benchmarkLabel = totalBenchmarks === 1 ? "benchmark" : "benchmarks";
+      const violationLabel = violationCount === 1 ? "violation" : "violations";
 
-    // Calculate passed benchmarks: total - benchmarks with at least one violation
-    const passedCount = totalBenchmarks - benchmarksWithViolations.size;
-
-    // Display summary
-    const benchmarkLabel = totalBenchmarks === 1 ? "benchmark" : "benchmarks";
-    const violationLabel = violationCount === 1 ? "violation" : "violations";
-
-    if (allPassed) {
-      console.log(
-        `✔ ${totalBenchmarks} ${benchmarkLabel} passed, 0 ${violationLabel}`,
-      );
-    } else {
-      console.log(
-        `✖ ${passedCount} ${benchmarkLabel} passed, ${violationCount} ${violationLabel} detected`,
-      );
+      if (allPassed) {
+        console.log(
+          `✔ ${totalBenchmarks} ${benchmarkLabel} passed, 0 ${violationLabel}`,
+        );
+      } else {
+        console.log(
+          `✖ ${passedCount} ${benchmarkLabel} passed, ${violationCount} ${violationLabel} detected`,
+        );
+      }
     }
 
     // Write results file if not jsonStdout
@@ -607,7 +591,7 @@ async function main() {
     }
 
     // Exit code: 0 when all pass, 1 when violations occur
-    if (!allPassed) {
+    if (baseFixturesPath && violations.length > 0) {
       process.exit(1);
     }
   } catch (error: any) {

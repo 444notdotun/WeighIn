@@ -67,7 +67,7 @@ export interface ResolvedRule {
   target: "global" | string;
   metric: MetricKey;
   rule: RuleValue;
-  source: "default" | "global" | "function_override" | "ignore";
+  source: "default" | "global" | "function_override" | "aggregate" | "ignore";
 }
 
 export interface EffectivePolicyReport {
@@ -747,13 +747,58 @@ export function resolveEffectivePolicy(
   const perFunction = config.thresholds?.functions ?? {};
   const globalLimits = config.limits?.global ?? {};
   const functionLimits = config.limits?.functions ?? {};
+  const aggregateLimits = config.limits?.aggregates ?? {};
+  const aggregateThresholds = config.thresholds?.aggregates ?? {};
+  const aggregateNames = [
+    ...new Set([
+      ...Object.keys(config.aggregates ?? {}),
+      ...Object.keys(aggregateLimits),
+      ...Object.keys(aggregateThresholds),
+    ]),
+  ].sort();
+  const aggregateRules: ResolvedRule[] = [];
+
+  for (const name of aggregateNames) {
+    const aggregateConfig = config.aggregates?.[name];
+    const limits = {
+      ...aggregateConfig?.limits,
+      ...aggregateLimits[name],
+    };
+    const thresholds = {
+      ...aggregateConfig?.thresholds,
+      ...aggregateThresholds[name],
+    };
+
+    for (const metric of METRIC_KEYS) {
+      const limit = limits[metric];
+      if (limit !== undefined) {
+        aggregateRules.push({
+          target: `aggregate:${name}`,
+          metric,
+          rule: `absolute_limit(${limit})`,
+          source: "aggregate",
+        });
+      }
+
+      const threshold = thresholds[metric];
+      if (threshold !== undefined) {
+        aggregateRules.push({
+          target: `aggregate:${name}`,
+          metric,
+          rule: threshold,
+          source: threshold === "ignore" ? "ignore" : "aggregate",
+        });
+      }
+    }
+  }
 
   const hasRules =
     Boolean(global.fail_on_any_regression) ||
     GLOBAL_RULE_MAP.some(({ field }) => global[field] !== undefined) ||
     Object.keys(perFunction).length > 0 ||
     Object.keys(globalLimits).length > 0 ||
-    Object.keys(functionLimits).length > 0;
+    Object.keys(functionLimits).length > 0 ||
+    aggregateRules.length > 0;
 
   if (!hasRules) {
     return {
@@ -803,6 +848,8 @@ export function resolveEffectivePolicy(
       });
     }
   }
+
+  rules.push(...aggregateRules);
 
   // Function limits & overrides
   for (const contract of diff.contracts) {
