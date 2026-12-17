@@ -14,6 +14,7 @@
     "provenance": "node scripts/package-provenance.cjs --verify",
     "inventory:generate": "npm run build && node dist/dependency-inventory.js",
     "inventory:check": "npm run build && node dist/dependency-inventory.js --check",
+    "schemas:check": "npm run build && node scripts/check-schemas.cjs",
     "test": "npm run build && npm run build:setup-fixture && node --test --test-concurrency=1 tests/*.test.cjs && npm run test:vitest",
     "test:vitest": "vitest run --dir test",
     "test:watch": "vitest watch",
