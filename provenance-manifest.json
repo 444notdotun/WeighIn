@@ -1,10 +1,11 @@
 {
   "schema_version": 1,
   "purpose": "verifiable WeighIn package build provenance",
+  "source_revision": "9cb60170e6c2e5b12323c67b5a3e52a3c1098b8c",
   "source_revision": "dd9225958a1dfcfd65976fbc4a5c0a6da67dbdfb",
   "tools": {
-    "node": "v22.23.3",
-    "npm": "10.9.9"
+    "node": "v24.11.1",
+    "npm": "11.6.2"
   },
   "inputs": [
     {
@@ -17,6 +18,7 @@
     },
     {
       "path": "bundled/index.js",
+      "sha256": "2e5d9d9a12f824c36333fa36afb424224ee389f78f2e53518a692973885af82c"
       "sha256": "e1efadd1332bffd0585be840bacaa190fa66a1c7ca27f98aae0ce9a943a6818b"
     },
     {
@@ -33,11 +35,11 @@
     },
     {
       "path": "package-lock.json",
-      "sha256": "1b81e1ac23221cd0ba7a707d29992516b9bcd59d3b9bcc0d02b18ae7ef813d57"
+      "sha256": "580ee1e06623cc9313daee939971a6ccc1f6d19212d6577a9919a1045924099c"
     },
     {
       "path": "package.json",
-      "sha256": "576b2b54fa776fa6aaf279f28e10b971df57283a060aabe6f1377c1f1e1e6077"
+      "sha256": "9386fbbe5a0ed5f6e9e4e32b2be0c1f3c60f4fc49e10e343dab9cbe0889a64f0"
     },
     {
       "path": "src/account.ts",
@@ -69,6 +71,7 @@
     },
     {
       "path": "src/cli.ts",
+      "sha256": "9bc0fc3b2cf82fe74825b2012c548b9e8e2792a538f7a3345fed5ffea63d7327"
       "sha256": "b9fbcd4b6638d3abed0b5fdbe99fa5bb3f14835b9694e34d705bc028d1692bf3"
     },
     {
@@ -173,7 +176,7 @@
     },
     {
       "path": "src/threshold.ts",
-      "sha256": "1683bf717ed2c1341056cf0baa226ddd479d65bec23dfbb4e4d729d8ca0a2c08"
+      "sha256": "fd95d22834aead516df9212d2246f4a4eb9e33b0370974490c857dba8f38c6cd"
     }
   ]
 }

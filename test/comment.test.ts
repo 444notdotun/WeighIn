@@ -8,7 +8,11 @@ import {
   TRUNCATION_NOTICE,
 } from "../src/comment";
 import { DiffResult } from "../src/diff";
-import { Violation } from "../src/threshold";
+import {
+  resolveEffectivePolicy,
+  Violation,
+  WeighinConfig,
+} from "../src/threshold";
 import * as http from "node:http";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -1002,6 +1006,41 @@ describe("renderComment", () => {
     );
     expect(comment).toContain(
       "| `global` | Memory Bytes | `absolute: 1000000` | weighin.toml |",
+    );
+  });
+
+  it("renders aggregate-only policy rules as active effective policy", () => {
+    const diff = createMockDiff(false);
+    const config: WeighinConfig = {
+      aggregates: {
+        "flow-cpu": {
+          members: [{ function_name: "test-fn" }],
+          limits: { cpu_instructions: 1000 },
+          thresholds: { memory_bytes: "allow_10_percent_increase" },
+        },
+      },
+    };
+    const policy = resolveEffectivePolicy(diff, config, {
+      mode: "head",
+      path: "weighin.toml",
+      revision: "abc123",
+      content_sha256: "sha256hash",
+    });
+
+    const comment = renderComment(diff, [], "main", "abcdef123", policy);
+
+    expect(policy.status).toBe("active");
+    expect(policy.report_only).toBe(false);
+    expect(comment).toContain("Policy source:");
+    expect(comment).not.toContain("loaded-empty");
+    expect(comment).toContain(
+      "<details><summary>Effective Policy Rules</summary>",
+    );
+    expect(comment).toContain(
+      "| `aggregate:flow-cpu` | CPU Instructions | `absolute_limit(1000)` | aggregate |",
+    );
+    expect(comment).toContain(
+      "| `aggregate:flow-cpu` | Memory Bytes | `allow_10_percent_increase` | aggregate |",
     );
   });
 });
