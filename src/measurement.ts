@@ -526,29 +526,6 @@ function isTransactionHash(value: unknown): value is string {
   return typeof value === "string" && TX_HASH_PATTERN.test(value);
 }
 
-// Render an endpoint for diagnostics without exposing userinfo or query values.
-function safeEndpoint(rpcUrl: string): string {
-  try {
-    const url = new URL(rpcUrl);
-    url.username = "";
-    url.password = "";
-    url.search = "";
-    url.hash = "";
-    return url.toString();
-  } catch {
-    return "[invalid endpoint]";
-  }
-}
-
-// Strip endpoint credentials from a captured transport message before reporting.
-function scrubEndpoint(message: string, rpcUrl: string): string {
-  return message
-    .split(rpcUrl)
-    .join(safeEndpoint(rpcUrl))
-    .replace(/([a-z][a-z0-9+.-]*:\/\/)[^@\s/]+@/gi, "$1")
-    .replace(/([?&][^=&\s]+)=([^&\s]*)/g, "$1=REDACTED");
-}
-
 function hashLabel(hash: unknown): string {
   return isTransactionHash(hash) ? hash : "none";
 }
@@ -576,7 +553,7 @@ async function submitAndConfirm(
       throw signal.reason || new Error(`${phase} cancelled`);
     }
     throw new Error(
-      `${phase} submission failed at ${safeEndpoint(rpcUrl)}: ${scrubEndpoint(String(err?.message ?? err), rpcUrl)}`,
+      `${phase} submission failed at ${sanitizeEndpoint(rpcUrl)}: ${redactEndpointSecrets(String(err?.message ?? err), rpcUrl)}`,
     );
   }
   const status = submission?.status as string;
@@ -805,7 +782,9 @@ export function assertReusableTtl(args: {
   assertValidMinTtl(minTtlLedgers);
   if (
     typeof liveUntilLedgerSeq !== "number" ||
-    typeof latestLedger !== "number"
+    !Number.isFinite(liveUntilLedgerSeq) ||
+    typeof latestLedger !== "number" ||
+    !Number.isFinite(latestLedger)
   ) {
     throw new Error(
       `Deployment probe returned no TTL metadata for the ${label} of ${contractId}; cannot verify the ${minTtlLedgers}-ledger minimum window`,
@@ -1063,7 +1042,7 @@ async function submitSetupAndConfirmWithHash(
       throw signal.reason || new Error(`${phase} cancelled`);
     }
     throw new Error(
-      `${phase} submission failed at ${safeEndpoint(rpcUrl)}: ${scrubEndpoint(String(err?.message ?? err), rpcUrl)}`,
+      `${phase} submission failed at ${sanitizeEndpoint(rpcUrl)}: ${redactEndpointSecrets(String(err?.message ?? err), rpcUrl)}`,
     );
   }
   const status = submission?.status as string;
