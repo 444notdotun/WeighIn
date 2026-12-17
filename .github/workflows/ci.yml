@@ -38,14 +38,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/stellar-cli"
           tar -xzf "$RUNNER_TEMP/stellar-cli.tar.gz" -C "$RUNNER_TEMP/stellar-cli"
           echo "$RUNNER_TEMP/stellar-cli" >> "$GITHUB_PATH"
+      # npm ci enforces package.json/package-lock.json consistency without
+      # rewriting the lockfile with runner-specific npm normalization.
       - run: npm ci
-      - name: Verify package manifest and lockfile are synchronized
-        run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          if ! git diff --exit-code -- package-lock.json; then
-            echo "::error file=package-lock.json::package-lock.json is out of sync with package.json. Run 'npm install --package-lock-only' locally and commit the result."
-            exit 1
-          fi
       - name: npm audit (moderate+ advisory gate)
         run: |
           npm audit --audit-level=moderate --json > npm-audit.json

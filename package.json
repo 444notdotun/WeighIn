@@ -65,6 +65,7 @@
     "provenance-manifest.json"
   ],
   "overrides": {
+    "vite": "^7.3.8",
     "@stellar/stellar-sdk": {
       "axios": "1.20.0"
     },
