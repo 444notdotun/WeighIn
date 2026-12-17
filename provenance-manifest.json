@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "purpose": "verifiable WeighIn package build provenance",
-  "source_revision": "6904187b38d7cf8cb7edb7aa49be81f327024471",
+  "source_revision": "dd9225958a1dfcfd65976fbc4a5c0a6da67dbdfb",
   "tools": {
     "node": "v22.23.3",
     "npm": "10.9.9"
@@ -17,7 +17,7 @@
     },
     {
       "path": "bundled/index.js",
-      "sha256": "f4cfc65928f81fbb4c280c31ffda13f49f2db657c8a0871d50cdbf85957cc7c4"
+      "sha256": "e1efadd1332bffd0585be840bacaa190fa66a1c7ca27f98aae0ce9a943a6818b"
     },
     {
       "path": "native/simulation/Cargo.lock",
@@ -45,7 +45,7 @@
     },
     {
       "path": "src/action.ts",
-      "sha256": "d1d3a2a389a967bcf28184434c8737b9c60cd9218c508667d4432df5fd4a9dc5"
+      "sha256": "837cc7897cb6ad0f4c51ff944085ec86a3f96098dab5eba933f4500c4c9cd65b"
     },
     {
       "path": "src/atomic-file.ts",
@@ -153,7 +153,7 @@
     },
     {
       "path": "src/report.ts",
-      "sha256": "058420209c482f28f5c9b0589843aba717966283ca3f4b4a56d59dae2a7c6586"
+      "sha256": "c667fb06c5381b3b4e23bf60fe22a217735b94bb359515bc00e43cd9a2ee2b8a"
     },
     {
       "path": "src/sdk-version.ts",
