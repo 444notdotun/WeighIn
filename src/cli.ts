@@ -39,7 +39,7 @@ export type CliCommand =
   | { kind: "help" }
   | { kind: "version" }
   | { kind: "json" }
-  | { kind: "doctor"; rpcUrl: string }
+  | { kind: "doctor"; rpcUrl: string; json: boolean }
   | { kind: "validate"; fixturePath: string }
   | { kind: "dry-run"; fixturesPath: string; configPath: string }
   | { kind: "measure"; options: CliOptions };
@@ -59,7 +59,7 @@ revisions, enforce thresholds or post comments.
 Subcommands:
   validate <fixtures.json>
                         Validate a fixture file offline (no RPC, no builds)
-  doctor [--rpc-url <url>]
+  doctor [--rpc-url <url>] [--json]
                         Run environment diagnostics (offline checks + RPC probe)
 
 Positional arguments:
@@ -73,7 +73,9 @@ Options:
   --output <path>       Results file, or - for JSON on stdout (default: ${DEFAULT_OUTPUT_PATH})
   --helper-path <path>  Use an existing compatible native simulation helper
   --dry-run             Validate config and fixtures offline, without RPC
-  --json                Print an empty JSON object to stdout and exit (offline)
+  --json                Print an empty JSON object to stdout and exit (offline);
+                        with doctor, print the diagnostic report as JSON
+                        (e.g. weighin doctor --json)
   --json-stdout         Write JSON results to stdout instead of a file
   --stdout              Alias for --json-stdout
   --allow-cross-target-substitution
@@ -119,24 +121,32 @@ export function parseArgs(
     if (rawArgs.includes("--help") || rawArgs.includes("-h")) {
       return { kind: "help" };
     }
-    // doctor [--rpc-url <url>]
+    // doctor [--rpc-url <url>] [--json]
     let doctorRpcUrl = DEFAULT_RPC_URL;
+    let doctorJson = false;
+    let seenRpcUrl = false;
     for (let i = 1; i < rawArgs.length; i++) {
       const arg = rawArgs[i];
       if (arg === "--rpc-url") {
+        if (seenRpcUrl) {
+          throw new Error("Duplicate option: --rpc-url");
+        }
+        seenRpcUrl = true;
         const val = rawArgs[i + 1];
-        if (val === undefined || val.startsWith("--")) {
+        if (val === undefined || val.startsWith("--") || !val.trim()) {
           throw new Error("--rpc-url requires a value");
         }
         doctorRpcUrl = val;
         i++;
+      } else if (arg === "--json") {
+        doctorJson = true;
       } else if (arg.startsWith("--")) {
         throw new Error(`Unknown option: ${arg}`);
       } else {
         throw new Error(`Unexpected argument: ${arg}`);
       }
     }
-    return { kind: "doctor", rpcUrl: doctorRpcUrl };
+    return { kind: "doctor", rpcUrl: doctorRpcUrl, json: doctorJson };
   }
 
   if (rawArgs[0] === "validate") {
@@ -383,7 +393,11 @@ async function main() {
     try {
       const { runDoctor, formatDoctorReport } = await import("./doctor.js");
       const report = await runDoctor({ rpcUrl: command.rpcUrl });
-      process.stdout.write(`${formatDoctorReport(report)}\n`);
+      if (command.json) {
+        process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+      } else {
+        process.stdout.write(`${formatDoctorReport(report)}\n`);
+      }
       if (!report.healthy) process.exit(1);
     } catch (err: any) {
       process.stderr.write(
