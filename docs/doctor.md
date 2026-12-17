@@ -38,8 +38,9 @@ weighin doctor --rpc-url http://localhost:8000/rpc
 | `--rpc-url <url>` | Stellar RPC endpoint to probe for health and network metadata | `http://localhost:8000/rpc` |
 | `--help`, `-h` | Display main CLI help | — |
 
-When `--rpc-url` is omitted, the RPC checks are skipped and only the local
-environment checks run.
+The CLI defaults `--rpc-url` to `http://localhost:8000/rpc`, so `weighin doctor`
+probes that endpoint unless another URL is supplied. Callers using the
+`runDoctor` API without an RPC URL get only the local environment checks.
 
 ## Diagnostic Checks
 
