@@ -33,6 +33,8 @@ export interface CliOptions {
   jsonStdout: boolean;
   allowCrossTargetSubstitution: boolean;
   baseFixturesPath?: string | null;
+  configPath: string;
+  configExplicit: boolean;
 }
 
 export type CliCommand =
@@ -41,7 +43,12 @@ export type CliCommand =
   | { kind: "json" }
   | { kind: "doctor"; rpcUrl: string; json: boolean }
   | { kind: "validate"; fixturePath: string }
-  | { kind: "dry-run"; fixturesPath: string; configPath: string }
+  | {
+      kind: "dry-run";
+      fixturesPath: string;
+      configPath: string;
+      configExplicit: boolean;
+    }
   | { kind: "measure"; options: CliOptions };
 
 const DEFAULT_FIXTURES_PATH = "weighin-fixtures.json";
@@ -182,6 +189,8 @@ export function parseArgs(
   let deploymentTimeoutSeconds = DEFAULT_DEPLOYMENT_TIMEOUT_SECONDS;
   let helperPath: string | undefined;
   let allowCrossTargetSubstitution = false;
+  let configPath = "weighin.toml";
+  let configExplicit = false;
   let endOfOptions = false;
   const seenScalarOptions = new Set<string>();
 
@@ -244,6 +253,12 @@ export function parseArgs(
           arg,
           "--helper-path requires a path to an executable",
         );
+        continue;
+      }
+      if (arg === "--config") {
+        markScalar(arg);
+        configPath = nextValue(arg, "--config requires a path");
+        configExplicit = true;
         continue;
       }
       if (arg === "--stdout" || arg === "--json-stdout") {
@@ -324,7 +339,8 @@ export function parseArgs(
     return {
       kind: "dry-run",
       fixturesPath: fixturesPath ?? DEFAULT_FIXTURES_PATH,
-      configPath: "weighin.toml",
+      configPath,
+      configExplicit,
     };
   }
 
@@ -340,6 +356,8 @@ export function parseArgs(
       jsonStdout,
       allowCrossTargetSubstitution,
       baseFixturesPath,
+      configPath,
+      configExplicit,
     },
   };
 }
@@ -415,6 +433,9 @@ async function main() {
         throw new Error(`Fixtures file not found: ${command.fixturesPath}`);
       }
       validateFixtures(command.fixturesPath);
+      if (command.configExplicit && !fs.existsSync(command.configPath)) {
+        throw new Error(`Config file not found: ${command.configPath}`);
+      }
       if (fs.existsSync(command.configPath)) {
         loadConfig(command.configPath);
       }
@@ -457,7 +478,14 @@ async function main() {
     helperPath,
     allowCrossTargetSubstitution,
     baseFixturesPath,
+    configPath,
+    configExplicit,
   } = command.options;
+
+  if (configExplicit && !fs.existsSync(configPath)) {
+    console.error(`Config file not found: ${configPath}`);
+    process.exit(1);
+  }
   const gitCommit = getGitCommit();
 
   // When stdout mode is requested, route diagnostic and progress logs to stderr.
@@ -544,7 +572,7 @@ async function main() {
       });
 
       const diff = diffBenchmarks(baseResults, headResultsArray);
-      config = loadConfig("weighin.toml");
+      config = loadConfig(configPath);
       violations = enforceThresholds(diff, config);
 
       // Count total benchmarks from head results
@@ -562,7 +590,7 @@ async function main() {
       totalBenchmarks = headResultsArray.flatMap(
         (c) => c.benchmarks ?? [],
       ).length;
-      config = loadConfig("weighin.toml");
+      config = loadConfig(configPath);
       violations = enforceThresholds(
         {
           contracts: [],

@@ -38,6 +38,13 @@ export function jsonOutputEnabled(argv: readonly string[]): boolean {
 }
 
 export function generateFailureReport(errorMessage: string): string {
+  const normalizedErrorMessage = errorMessage.replace(/\r\n?/g, "\n");
+  const backtickRuns = normalizedErrorMessage.match(/`+/g);
+  const longestBacktickRun = backtickRuns
+    ? Math.max(...backtickRuns.map((run) => run.length))
+    : 0;
+  const fence = "`".repeat(Math.max(3, longestBacktickRun + 1));
+
   return [
     "# WeighIn Resource Benchmark: Unsuccessful Comparison",
     "",
@@ -45,9 +52,9 @@ export function generateFailureReport(errorMessage: string): string {
     "",
     "## Failure Details",
     "",
-    "```",
-    errorMessage,
-    "```",
+    fence,
+    normalizedErrorMessage,
+    fence,
     "",
     "## Policy Result",
     "",
