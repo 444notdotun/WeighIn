@@ -1019,31 +1019,13 @@ function assertSupportedSetupAuthorization(
   }
 }
 
-// Poll transaction completion for a committed setup invocation (bounded attempts).
-async function waitForSetupTransaction(
-  server: rpc.Server,
-  txHash: string,
-  signal?: AbortSignal,
-): Promise<rpc.Api.GetTransactionResponse> {
-  for (let i = 0; i < 30; i++) {
-    if (signal?.aborted) {
-      throw signal.reason || new Error("Transaction confirmation cancelled");
-    }
-    const tx = await server.getTransaction(txHash);
-    if (tx.status !== "NOT_FOUND") {
-      return tx;
-    }
-    await waitForTransactionPoll(TRANSACTION_POLL_INTERVAL_MS, signal);
-  }
-  throw new Error(`Transaction ${txHash} not found after 30 seconds`);
-}
-
 // Submit a prepared setup transaction and require a confirmed SUCCESS.
 async function submitSetupAndConfirmWithHash(
   server: rpc.Server,
   prepared: Transaction,
   phase: string,
   rpcUrl: string,
+  timeoutSeconds: number,
   signal?: AbortSignal,
 ): Promise<{
   confirmed: rpc.Api.GetSuccessfulTransactionResponse;
@@ -1084,9 +1066,11 @@ async function submitSetupAndConfirmWithHash(
       `${phase} submission returned an invalid response (status=${status}): missing or invalid transaction hash`,
     );
   }
-  const confirmed = await waitForSetupTransaction(
+  const confirmed = await waitForTransaction(
     server,
     submission.hash,
+    phase,
+    timeoutSeconds,
     signal,
   );
   if (confirmed.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
@@ -1113,6 +1097,7 @@ export async function commitSetupInvocations(options: {
   setupInvocations: SetupInvocationSpec[];
   setupResults?: ReadonlyMap<string, SetupResult>;
   rpcUrl: string;
+  deploymentTimeoutSeconds?: number;
   signal?: AbortSignal;
 }): Promise<SetupInvocationReceipt[]> {
   const {
@@ -1123,8 +1108,10 @@ export async function commitSetupInvocations(options: {
     setupInvocations,
     setupResults,
     rpcUrl,
+    deploymentTimeoutSeconds = DEFAULT_DEPLOYMENT_TIMEOUT_SECONDS,
     signal,
   } = options;
+  validateDeploymentTimeoutSeconds(deploymentTimeoutSeconds);
   const receipts: SetupInvocationReceipt[] = [];
 
   for (let i = 0; i < setupInvocations.length; i++) {
@@ -1198,6 +1185,7 @@ export async function commitSetupInvocations(options: {
       prepared,
       phase,
       rpcUrl,
+      deploymentTimeoutSeconds,
       signal,
     );
 
@@ -1645,6 +1633,7 @@ async function measureWithKeyFile(
           setupInvocations,
           setupResults,
           rpcUrl: effectiveRpcUrl,
+          deploymentTimeoutSeconds: opts.deploymentTimeoutSeconds,
           signal: opts.signal,
         });
       }

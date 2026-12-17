@@ -71623,20 +71623,7 @@ function assertSupportedSetupAuthorization(prepared, phase) {
     }
   }
 }
-async function waitForSetupTransaction(server, txHash, signal) {
-  for (let i = 0; i < 30; i++) {
-    if (signal?.aborted) {
-      throw signal.reason || new Error("Transaction confirmation cancelled");
-    }
-    const tx = await server.getTransaction(txHash);
-    if (tx.status !== "NOT_FOUND") {
-      return tx;
-    }
-    await waitForTransactionPoll(TRANSACTION_POLL_INTERVAL_MS, signal);
-  }
-  throw new Error(`Transaction ${txHash} not found after 30 seconds`);
-}
-async function submitSetupAndConfirmWithHash(server, prepared, phase, rpcUrl, signal) {
+async function submitSetupAndConfirmWithHash(server, prepared, phase, rpcUrl, timeoutSeconds, signal) {
   if (signal?.aborted) {
     throw signal.reason || new Error(`${phase} cancelled`);
   }
@@ -71672,9 +71659,11 @@ async function submitSetupAndConfirmWithHash(server, prepared, phase, rpcUrl, si
       `${phase} submission returned an invalid response (status=${status}): missing or invalid transaction hash`
     );
   }
-  const confirmed = await waitForSetupTransaction(
+  const confirmed = await waitForTransaction(
     server,
     submission.hash,
+    phase,
+    timeoutSeconds,
     signal
   );
   if (confirmed.status !== rpc_exports.Api.GetTransactionStatus.SUCCESS) {
@@ -71696,8 +71685,10 @@ async function commitSetupInvocations(options) {
     setupInvocations,
     setupResults,
     rpcUrl,
+    deploymentTimeoutSeconds = DEFAULT_DEPLOYMENT_TIMEOUT_SECONDS,
     signal
   } = options;
+  validateDeploymentTimeoutSeconds(deploymentTimeoutSeconds);
   const receipts = [];
   for (let i = 0; i < setupInvocations.length; i++) {
     const setupCall = setupInvocations[i];
@@ -71758,6 +71749,7 @@ async function commitSetupInvocations(options) {
       prepared,
       phase,
       rpcUrl,
+      deploymentTimeoutSeconds,
       signal
     );
     const returnXdr = confirmed.returnValue instanceof types.ScVal ? confirmed.returnValue.toXDR("base64") : void 0;
@@ -72026,6 +72018,7 @@ async function measureWithKeyFile(opts, keyFile) {
           setupInvocations,
           setupResults,
           rpcUrl: effectiveRpcUrl,
+          deploymentTimeoutSeconds: opts.deploymentTimeoutSeconds,
           signal: opts.signal
         });
       }
