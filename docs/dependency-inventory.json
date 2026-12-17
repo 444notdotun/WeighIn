@@ -19548,6 +19548,7 @@
         {
           "alg": "SHA-512",
           "content": "ded4e2efc3002a1564f61f986555cc43c3ce9a7789b84f7b4143c05ad260847ce11fb040ca2a90382d8a661d4358eb2efd4481d9c4578739cf07269a6ef6177f"
+          "content": "ba7bd6fefa1f086e5644661b863c551548983a09bcee89ba4f913949401701b6921fd743b6bf501039d4b3d2b38c504ea17da005dc4e60a8a83a502da076d77f"
         }
       ],
       "externalReferences": [
@@ -19568,6 +19569,7 @@
         {
           "name": "weighin:lock-integrity",
           "value": "sha512-3tTi78MAKhVk9h+YZVXMQ8POmneJuE97QUPAWtJghHzhH7BAyiqQOC2KZh1DWOsu/USB2cRXhznPByaabvYXfw=="
+          "value": "sha512-unc2/qGghmRkZhuDzxUVVIg6CbzuiemPkTlJQBBwG2kh/XQ7a/UBD41M9Ss4xQTqF9oAXcTmgKqDpQLacHbXfw=="
         },
         {
           "name": "weighin:lockfile",
