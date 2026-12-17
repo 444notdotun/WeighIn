@@ -805,7 +805,9 @@ export function assertReusableTtl(args: {
   assertValidMinTtl(minTtlLedgers);
   if (
     typeof liveUntilLedgerSeq !== "number" ||
-    typeof latestLedger !== "number"
+    !Number.isFinite(liveUntilLedgerSeq) ||
+    typeof latestLedger !== "number" ||
+    !Number.isFinite(latestLedger)
   ) {
     throw new Error(
       `Deployment probe returned no TTL metadata for the ${label} of ${contractId}; cannot verify the ${minTtlLedgers}-ledger minimum window`,
