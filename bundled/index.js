@@ -73833,6 +73833,10 @@ function writeReportFile(reportPathInput, headWorkspace, body) {
   }
 }
 function generateFailureReport(errorMessage) {
+  const normalizedErrorMessage = errorMessage.replace(/\r\n?/g, "\n");
+  const backtickRuns = normalizedErrorMessage.match(/`+/g);
+  const longestBacktickRun = backtickRuns ? Math.max(...backtickRuns.map((run) => run.length)) : 0;
+  const fence = "`".repeat(Math.max(3, longestBacktickRun + 1));
   return [
     "# WeighIn Resource Benchmark: Unsuccessful Comparison",
     "",
@@ -73840,9 +73844,9 @@ function generateFailureReport(errorMessage) {
     "",
     "## Failure Details",
     "",
-    "```",
-    errorMessage,
-    "```",
+    fence,
+    normalizedErrorMessage,
+    fence,
     "",
     "## Policy Result",
     "",
