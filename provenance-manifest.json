@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "purpose": "verifiable WeighIn package build provenance",
-  "source_revision": "c471c5e0ca48d7c7c97e76ba5ee88903b52ddce7",
+  "source_revision": "9cb60170e6c2e5b12323c67b5a3e52a3c1098b8c",
   "tools": {
     "node": "v24.11.1",
     "npm": "11.6.2"
