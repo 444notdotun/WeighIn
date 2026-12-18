@@ -60,15 +60,17 @@ describe("loadConfig (TOML parsing & Zod Validation)", () => {
     );
   });
 
-  it("preserves TOML syntax error message and actual file path", () => {
+  it("preserves TOML syntax error message, file path, and line number", () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     vi.mocked(fs.readFileSync).mockReturnValue(`
       [thresholds.global
       missing_bracket = true
     `);
-    expect(() => loadConfig("policies/syntax-error.toml")).toThrowError(
+    const parseConfig = () => loadConfig("policies/syntax-error.toml");
+    expect(parseConfig).toThrowError(
       /Failed to parse TOML in policies\/syntax-error\.toml:/,
     );
+    expect(parseConfig).toThrowError(/(?:row|line)\s+\d+/i);
   });
 
   it("supports optional filename in validateConfig without breaking default weighin.toml", () => {
