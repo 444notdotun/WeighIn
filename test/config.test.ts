@@ -38,6 +38,45 @@ describe("loadConfig (TOML parsing & Zod Validation)", () => {
     expect(loadConfig("custom/missing-policy.toml")).toBeNull();
   });
 
+  it("uses documented report-only behavior when the optional policy is missing", () => {
+    vi.mocked(fs.existsSync).mockReturnValue(false);
+    const config = loadConfig("missing/weighin.toml");
+    expect(config).toBeNull();
+
+    const base = [
+      {
+        contract_id: "test-contract",
+        git_commit: "base",
+        soroban_sdk_version: "1.0",
+        timestamp: 0,
+        benchmarks: [
+          {
+            function_name: "test-fn",
+            wasm_sha256: "w1",
+            metrics: createCompleteMetrics(100),
+          },
+        ],
+      },
+    ];
+    const head = [
+      {
+        contract_id: "test-contract",
+        git_commit: "head",
+        soroban_sdk_version: "1.0",
+        timestamp: 1,
+        benchmarks: [
+          {
+            function_name: "test-fn",
+            wasm_sha256: "w1",
+            metrics: createCompleteMetrics(150),
+          },
+        ],
+      },
+    ];
+
+    expect(enforceThresholds(diffBenchmarks(base, head), config)).toEqual([]);
+  });
+
   it("names the actual requested policy path and failing key on schema errors", () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
 
