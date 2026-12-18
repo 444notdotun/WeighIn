@@ -28,6 +28,23 @@ describe("toScVal", () => {
     expect(trueVal.toXDR("base64")).not.toBe(falseVal.toXDR("base64"));
   });
 
+  it("converts u32 boundary values and rejects overflow", () => {
+    const zero = toScVal({ type: "u32", value: 0 });
+    expect(zero.switch().name).toBe("scvU32");
+    expect(zero.u32()).toBe(0);
+
+    const max = toScVal({ type: "u32", value: 4294967295 });
+    expect(max.switch().name).toBe("scvU32");
+    expect(max.u32()).toBe(4294967295);
+
+    const overflow = () =>
+      toScVal({ type: "u32", value: 4294967296 });
+    expect(overflow).toThrowError(TypeError);
+    expect(overflow).toThrow(
+      "Invalid value for u32: must be an integer from 0 to 4294967295",
+    );
+  });
+
   it("rejects non-boolean values for Bool type", () => {
     // String "true" should fail
     expect(() => toScVal({ type: "bool", value: "true" })).toThrow(
