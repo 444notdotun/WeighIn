@@ -45,6 +45,14 @@ describe("toScVal", () => {
     );
   });
 
+  it("rejects empty or whitespace-only symbol values", () => {
+    for (const value of ["", "  ", "\t\n"]) {
+      expect(() => toScVal({ type: "symbol", value })).toThrow(
+        "Invalid value for symbol: must be a non-empty string",
+      );
+    }
+  });
+
   it("rejects non-boolean values for Bool type", () => {
     // String "true" should fail
     expect(() => toScVal({ type: "bool", value: "true" })).toThrow(
