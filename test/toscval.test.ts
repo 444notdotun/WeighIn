@@ -20,9 +20,11 @@ describe("toScVal", () => {
   it("parses boolean true and false correctly", () => {
     const trueVal = toScVal({ type: "bool", value: true });
     expect(trueVal.switch().name).toBe("scvBool");
+    expect(trueVal.b()).toBe(true);
 
     const falseVal = toScVal({ type: "bool", value: false });
     expect(falseVal.switch().name).toBe("scvBool");
+    expect(falseVal.b()).toBe(false);
 
     // Verify they encode to different XDR
     expect(trueVal.toXDR("base64")).not.toBe(falseVal.toXDR("base64"));
