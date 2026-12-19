@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { writeReportFile, generateFailureReport } from "../src/report";
+import { writeReportFile, generateFailureReport, benchmarkSummary } from "../src/report";
 import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
@@ -9,6 +9,12 @@ describe("writeReportFile", () => {
 
   beforeEach(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "weighin-test-"));
+  });
+
+  describe("benchmarkSummary", () => {
+    it("uses singular grammar for one benchmark", () => {
+      expect(benchmarkSummary(1)).toBe("1 benchmark measured");
+    });
   });
 
   afterEach(() => {

@@ -15,6 +15,7 @@ import { enforceThresholds, loadConfig } from "./threshold";
 import { discoverSdkAssociations, formatSdkVersions } from "./sdk-version";
 import { redactEndpointSecrets, sanitizeEndpoint } from "./endpoint";
 import { writeFileAtomically } from "./atomic-file";
+import { benchmarkSummary } from "./report";
 
 function getGitCommit(): string {
   try {
@@ -591,7 +592,7 @@ async function main() {
         (c) => c.benchmarks ?? [],
       ).length;
       console.log(
-        `✔ Measurement complete: ${totalBenchmarks} ${totalBenchmarks === 1 ? "benchmark" : "benchmarks"} measured`,
+        `✔ Measurement complete: ${benchmarkSummary(totalBenchmarks)}`,
       config = loadConfig(configPath);
       violations = enforceThresholds(
         {
