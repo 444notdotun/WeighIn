@@ -15,6 +15,7 @@ import { enforceThresholds, loadConfig } from "./threshold";
 import { discoverSdkAssociations, formatSdkVersions } from "./sdk-version";
 import { redactEndpointSecrets, sanitizeEndpoint } from "./endpoint";
 import { writeFileAtomically } from "./atomic-file";
+import { benchmarkSummary } from "./report";
 
 function getGitCommit(): string {
   try {
