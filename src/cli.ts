@@ -571,8 +571,7 @@ async function main() {
       });
 
       const diff = diffBenchmarks(baseResults, headResultsArray);
-      const config = loadConfig("weighin.toml");
-      config = loadConfig(configPath);
+      const config = loadConfig(configPath);
       violations = enforceThresholds(diff, config);
 
       // Count total benchmarks from head results
@@ -592,15 +591,6 @@ async function main() {
       ).length;
       console.log(
         `✔ Measurement complete: ${totalBenchmarks} ${totalBenchmarks === 1 ? "benchmark" : "benchmarks"} measured`,
-      config = loadConfig(configPath);
-      violations = enforceThresholds(
-        {
-          contracts: [],
-          hasRegression: false,
-          newContracts: [],
-          removedContracts: [],
-        } as DiffResult,
-        config,
       );
     }
 
