@@ -233,6 +233,28 @@ describe("enforceThresholds", () => {
     expect(enforceThresholds(diff, configPass)).toEqual([]);
   });
 
+  it("enforces the strict 0% instruction increase boundary", () => {
+    const config: WeighinConfig = {
+      thresholds: { global: { max_allowed_cpu_increase_pct: 0 } },
+    };
+
+    const oneInstructionIncrease = createMockDiff(
+      "cpu_instructions",
+      1,
+      1,
+      true,
+    );
+    expect(enforceThresholds(oneInstructionIncrease, config)).toHaveLength(1);
+
+    const identicalInstructionCount = createMockDiff(
+      "cpu_instructions",
+      0,
+      0,
+      false,
+    );
+    expect(enforceThresholds(identicalInstructionCount, config)).toEqual([]);
+  });
+
   it("strict_zero_tolerance catches any regression", () => {
     const diff = createMockDiff("events_count", 1, 1, true);
     const config: WeighinConfig = {
