@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { toScVal } from "../src/measurement";
-import { Keypair } from "@stellar/stellar-sdk";
+import { Keypair, nativeToScVal } from "@stellar/stellar-sdk";
 
 describe("toScVal", () => {
   it("parses primitives", () => {
@@ -73,6 +73,17 @@ describe("toScVal", () => {
     expect(() => toScVal({ type: "u64", value: "invalid" })).toThrow(
       /Invalid value for u64/,
     );
+  });
+
+  it("converts negative i128 values to the matching signed ScVal", () => {
+    const value = "-5000000";
+    const actual = toScVal({ type: "i128", value });
+    const expected = nativeToScVal(BigInt(value), { type: "i128" });
+
+    expect(actual.switch().name).toBe("scvI128");
+    expect(actual.i128().hi().toString()).toBe("-1");
+    expect(actual.i128().lo().toString()).toBe("18446744073704551616");
+    expect(actual.toXDR("base64")).toBe(expected.toXDR("base64"));
   });
 
   it("parses addresses", () => {
