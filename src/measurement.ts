@@ -283,10 +283,20 @@ export function toScVal(arg: InvocationArg): xdr.ScVal {
   const val = arg.value;
   switch (type) {
     case "symbol":
+      if (typeof val !== "string" || !val.trim()) {
+        throw new Error(
+          "Invalid value for symbol: must be a non-empty string",
+        );
+      }
       return xdr.ScVal.scvSymbol(val);
     case "string":
       return xdr.ScVal.scvString(val);
     case "u32":
+      if (!Number.isInteger(val) || val < 0 || val > 0xffffffff) {
+        throw new TypeError(
+          "Invalid value for u32: must be an integer from 0 to 4294967295",
+        );
+      }
       return xdr.ScVal.scvU32(val);
     case "i32":
       return xdr.ScVal.scvI32(val);
