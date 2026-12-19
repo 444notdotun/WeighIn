@@ -3,8 +3,10 @@
 WeighIn consists of a TypeScript GitHub Action, a measurement CLI/API, and a
 protocol-matched Rust simulation helper. The Action compares configured
 benchmarks between a fetched BASE revision and its existing HEAD checkout.
-The CLI only measures existing WASMs. [Evidence](EVIDENCE.md) records tested
-behavior; [limitations](KNOWN_LIMITATIONS.md) defines the supported scope.
+The CLI measures existing WASMs and can compare two caller-supplied local
+fixture sets. It does not check out or build BASE/HEAD source revisions.
+[Evidence](EVIDENCE.md) records tested behavior; [limitations](KNOWN_LIMITATIONS.md)
+defines the supported scope.
 
 ## Entry point and configuration
 
@@ -80,9 +82,19 @@ an explicit error before any transaction is submitted. WeighIn does not extend
 TTLs, restore archived state or redeploy over an existing instance, so
 caller-owned state is never changed to hide an expiry. Extend the TTL
 externally or use a different deployer key.
-Upload and creation transactions are real submitted transactions. A generated
-private deployer key is shared across BASE/HEAD in a private temporary file.
-Submission classifies the RPC `sendTransaction` status before polling: `ERROR`
+Upload, creation, and declared `setup_invocations` transactions are real
+submitted transactions signed by the deployer account. A generated private
+deployer key is shared across BASE/HEAD in a private temporary file.
+When multiple deployments or API calls in the same process share a deployer key, transaction
+sequence usage is serialized via same-process mutex locking keyed by network passphrase
+and deployer public account. Ownership is released on rejected or failed transactions so
+concurrent calls neither sign duplicate sequence numbers nor hang.
+When a contract declares `setup_invocations`, it deploys with a fresh random salt
+(refusing pre-existing instances) and prepares, validates source-account-only
+authorization, signs, submits, and confirms each setup invocation in order
+before dependent contracts or measured simulations run; setup consumption is
+never included in benchmark metrics. Submission classifies the RPC
+`sendTransaction` status before polling: `ERROR`
 and `TRY_AGAIN_LATER` fail immediately (no confirmation poll, no dependent
 upload/create step, and no hidden resubmission); `PENDING` or `DUPLICATE` with a
 valid hash use the existing confirmation path and must still confirm `SUCCESS`;
@@ -161,15 +173,19 @@ only retain their legacy runtime-address matching against other legacy records.
 
 Comparable deltas are HEAD minus BASE. Positive values mark regressions;
 negative values mark improvements. A zero baseline has null percentage, not an
-invented finite percentage. Unavailable comparisons have null delta/percentage
-and a reason. New/removed contracts/cases are listed separately. The Action
-requires at least one matched benchmark, even with no thresholds.
+invented finite percentage. Percentage fields are floating display values;
+policy decisions use exact integer/decimal comparison in
+`src/percentage.ts`. Unavailable comparisons have null delta/percentage and a
+reason. New/removed contracts/cases are listed separately. The Action requires
+at least one matched benchmark, even with no thresholds.
 
 `src/threshold.ts::enforceThresholds` applies HEAD's validated per-function and
 global relative rules and absolute HEAD caps. Per-function rules affect every
-matching case of that function. Requiring an unavailable metric, exceeding a
-cap/relative rule, or configuring a nonignored unmatched function is a failure.
-Explicit `ignore` opts out. Numeric caps equal to HEAD consumption pass.
+matching case of that function. Relative limits compare decimal rule text
+exactly against safe-integer consumption counters; equality passes and unsafe
+counters fail closed. Requiring an unavailable metric, exceeding a cap/relative
+rule, or configuring a nonignored unmatched function is a failure. Explicit
+`ignore` opts out. Numeric caps equal to HEAD consumption pass.
 
 ## Reporting and Action outcome
 
@@ -210,7 +226,10 @@ the Action installation, independently of the caller's current working
 directory. Report and metadata paths are resolved from the caller's working
 directory. It reads and validates downloaded report/PR metadata, then creates or
 updates the comment carrying `<!-- weighin-report -->`. It fails on missing
-artifacts, invalid metadata or API failure. The example consumer runs only after
+artifacts, invalid metadata or API failure. The Node behavior suite copies only the Action definition and bundle into a
+separate installation and runs the entrypoint from the caller directory.
+A loopback GitHub transport verifies posting, invalid inputs and a rejected
+write. The example consumer runs only after
 successful PR producers, on trusted default-branch workflow code; it does not
 execute downloaded PR code. Failed policy reports remain in producer artifacts
 and summaries. Hosted expected-negative proof jobs separately assert genuine

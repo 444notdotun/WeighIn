@@ -1,23 +1,32 @@
-import { z } from "zod";
+// SPDX-License-Identifier: Apache-2.0
+
+import { z } from "zod/v4";
 import { METRIC_KEYS } from "./diff";
 
 // ---------------------------------------------------------------------------
 // weighin.toml Schema
 // ---------------------------------------------------------------------------
 
+export const PercentageSchema = z.number().finite().nonnegative();
+
+export function parseAllowPct(rule: string): number | null {
+  const m = rule.match(/^allow_(\d+(?:\.\d+)?)_percent_increase$/);
+  const value = m ? Number(m[1]) : NaN;
+  return Number.isFinite(value) ? value : null;
+}
+
 export const RuleValueSchema = z.union([
-  z.number(),
+  PercentageSchema,
   z.string().refine(
     (val) => {
       return (
         val === "ignore" ||
         val === "strict_zero_tolerance" ||
-        /^allow_[\d.]+_percent_increase$/.test(val)
+        parseAllowPct(val) !== null
       );
     },
     {
-      message:
-        "Invalid rule string. Must be 'ignore', 'strict_zero_tolerance', or 'allow_X_percent_increase'",
+      message: "Unsupported threshold rule",
     },
   ),
 ]);
@@ -25,19 +34,19 @@ export const RuleValueSchema = z.union([
 export const GlobalThresholdsSchema = z
   .object({
     fail_on_any_regression: z.boolean().optional(),
-    max_allowed_cpu_increase_pct: z.number().optional(),
-    max_allowed_memory_increase_pct: z.number().optional(),
+    max_allowed_cpu_increase_pct: PercentageSchema.optional(),
+    max_allowed_memory_increase_pct: PercentageSchema.optional(),
   })
   .strict();
 
 export const GlobalLimitsSchema = z.partialRecord(
   z.enum(METRIC_KEYS),
-  z.number().nonnegative(),
+  PercentageSchema,
 );
 
 export const FunctionLimitsSchema = z.partialRecord(
   z.enum(METRIC_KEYS),
-  z.number().nonnegative(),
+  PercentageSchema,
 );
 
 export const FunctionThresholdsSchema = z.partialRecord(
@@ -58,12 +67,8 @@ export const AggregateBudgetConfigSchema = z
   .object({
     description: z.string().optional(),
     members: z.array(BenchmarkSelectorSchema).min(1),
-    limits: z
-      .partialRecord(z.enum(METRIC_KEYS), z.number().nonnegative())
-      .optional(),
-    thresholds: z
-      .partialRecord(z.enum(METRIC_KEYS), RuleValueSchema)
-      .optional(),
+    limits: z.partialRecord(z.enum(METRIC_KEYS), PercentageSchema).optional(),
+    thresholds: FunctionThresholdsSchema.optional(),
   })
   .strict();
 
@@ -72,23 +77,31 @@ export type AggregateBudgetConfig = z.infer<typeof AggregateBudgetConfigSchema>;
 
 export const WeighinConfigSchema = z
   .object({
-    thresholds: z
-      .object({
-        global: GlobalThresholdsSchema.optional(),
-        functions: z.record(z.string(), FunctionThresholdsSchema).optional(),
-        aggregates: z.record(z.string(), FunctionThresholdsSchema).optional(),
-      })
-      .strict()
-      .optional(),
     limits: z
       .object({
         global: GlobalLimitsSchema.optional(),
-        functions: z.record(z.string(), FunctionLimitsSchema).optional(),
-        aggregates: z.record(z.string(), FunctionLimitsSchema).optional(),
+        functions: z.record(z.string().min(1), FunctionLimitsSchema).optional(),
+        aggregates: z
+          .record(z.string().min(1), FunctionLimitsSchema)
+          .optional(),
       })
       .strict()
       .optional(),
-    aggregates: z.record(z.string(), AggregateBudgetConfigSchema).optional(),
+    thresholds: z
+      .object({
+        global: GlobalThresholdsSchema.optional(),
+        functions: z
+          .record(z.string().min(1), FunctionThresholdsSchema)
+          .optional(),
+        aggregates: z
+          .record(z.string().min(1), FunctionThresholdsSchema)
+          .optional(),
+      })
+      .strict()
+      .optional(),
+    aggregates: z
+      .record(z.string().min(1), AggregateBudgetConfigSchema)
+      .optional(),
   })
   .strict();
 
@@ -290,6 +303,40 @@ function formatZodIssueMessage(issue: z.ZodError["issues"][number]): string {
   ) {
     return "Invalid option";
   }
+  if (issue.code === "invalid_union" && "errors" in issue) {
+    // zod v4 nests per-branch issues; surface the most specific message
+    // (e.g. an explicit "Unsupported threshold rule" refinement, or a
+    // numeric bound violation) instead of the generic "Invalid input".
+    const inner = (issue.errors as unknown[])
+      .flatMap((branch) => (Array.isArray(branch) ? branch : [branch]))
+      .filter(
+        (entry): entry is { code?: string; message?: string } =>
+          !!entry && typeof entry === "object",
+      );
+    const preferred =
+      inner.find(
+        (entry) =>
+          entry.code === "custom" &&
+          entry.message !== undefined &&
+          !/^invalid/i.test(entry.message),
+      ) ??
+      inner.find(
+        (entry) =>
+          entry.code === "custom" &&
+          entry.message !== undefined &&
+          entry.message.length > 0,
+      );
+    if (preferred?.message) return preferred.message;
+    const bound = inner.find(
+      (entry) => entry.code === "too_small" && typeof entry === "object",
+    );
+    if (bound)
+      return formatZodIssueMessage(bound as z.ZodError["issues"][number]);
+    const firstMeaningful = inner.find(
+      (entry) => entry.code !== "invalid_type" && entry.message,
+    );
+    if (firstMeaningful?.message) return firstMeaningful.message;
+  }
   if (
     issue.code === "too_small" &&
     issue.origin === "number" &&
@@ -320,11 +367,19 @@ const TopLevelInvocationArgSchema = z.unknown().transform((val, ctx) => {
   return result.data;
 });
 
-export const InvocationSpecSchema = z
+export const SetupInvocationSpecSchema = z
   .object({
     id: idSchema.optional(),
     function_name: z.string().min(1),
     args: z.array(TopLevelInvocationArgSchema),
+  })
+  .strict();
+
+export const InvocationSpecSchema = z
+  .object({
+    id: idSchema.optional(),
+    function_name: z.string().min(1),
+    args: z.array(TopLevelInvocationArgSchema).default([]),
   })
   .strict();
 
@@ -333,6 +388,7 @@ export const ContractSpecSchema = z
     id: idSchema.optional(),
     wasm_path: z.string().min(1),
     depends_on: z.array(idSchema).optional(),
+    setup_invocations: z.array(SetupInvocationSpecSchema).optional(),
     invocations: z.array(InvocationSpecSchema).min(1),
   })
   .strict();
@@ -343,6 +399,76 @@ export const FixturesSpecSchema = z
     contracts: z.array(ContractSpecSchema).min(1),
   })
   .strict();
+
+type JsonSchemaObject = Record<string, unknown>;
+
+/** Return the editor-facing schema from the same Zod contract used at runtime. */
+export function getFixturesJsonSchema(): JsonSchemaObject {
+  const schema = z.toJSONSchema(FixturesSpecSchema, {
+    unrepresentable: "any",
+    io: "input",
+  }) as JsonSchemaObject;
+  const properties = schema.properties as JsonSchemaObject;
+  const contracts = properties.contracts as JsonSchemaObject;
+  const contractItem = contracts.items as JsonSchemaObject;
+  const invocationItems = (contractItem.properties as JsonSchemaObject)
+    .invocations as JsonSchemaObject;
+  const invocationItem = invocationItems.items as JsonSchemaObject;
+  const nonBlank = (node: JsonSchemaObject | undefined): void => {
+    if (!node) return;
+    node.minLength = 1;
+    node.pattern = "\\S";
+  };
+  nonBlank(properties.id as JsonSchemaObject | undefined);
+  const contractProperties = contractItem.properties as JsonSchemaObject;
+  nonBlank(contractProperties.id as JsonSchemaObject | undefined);
+  const dependsOn = contractProperties.depends_on as
+    JsonSchemaObject | undefined;
+  if (dependsOn) nonBlank(dependsOn.items as JsonSchemaObject | undefined);
+  const invocationProperties = invocationItem.properties as JsonSchemaObject;
+  nonBlank(invocationProperties.id as JsonSchemaObject | undefined);
+  const args = (invocationItem.properties as JsonSchemaObject)
+    .args as JsonSchemaObject;
+  const literal = z.toJSONSchema(InvocationArgSchema, {
+    unrepresentable: "any",
+  }) as JsonSchemaObject;
+  const binding = z.toJSONSchema(BoundInvocationArgSchema, {
+    unrepresentable: "any",
+  }) as JsonSchemaObject;
+  delete literal.$schema;
+  delete binding.$schema;
+  const bindingProperties = binding.properties as JsonSchemaObject;
+  const bindingObject = bindingProperties.binding as JsonSchemaObject;
+  nonBlank(
+    (bindingObject.properties as JsonSchemaObject).contract as JsonSchemaObject,
+  );
+  const setupInvocations = contractProperties.setup_invocations as
+    JsonSchemaObject | undefined;
+  if (setupInvocations) {
+    const setupItem = setupInvocations.items as JsonSchemaObject;
+    const setupProperties = setupItem.properties as JsonSchemaObject;
+    nonBlank(setupProperties.id as JsonSchemaObject | undefined);
+    const setupArgs = setupProperties.args as JsonSchemaObject;
+    setupArgs.items = { anyOf: [literal, binding] };
+  }
+  args.items = { anyOf: [literal, binding] };
+  schema.$id =
+    "https://raw.githubusercontent.com/WeighInNG/WeighIn/main/docs/schemas/weighin-fixtures.schema.json";
+  schema.title = "WeighIn fixture declarations";
+  schema.description =
+    "Input contract for weighin-fixtures.json. Invocation values are checked by the matching runtime argument validator.";
+  schema["x-weighin-identities"] = {
+    fixture:
+      "Explicit top-level id becomes fixture_id; otherwise the normalized relative fixture path becomes path:<path>.",
+    contract:
+      "Explicit contract id becomes logical_id; otherwise normalized wasm_path becomes wasm:<path>.",
+    invocation:
+      "Explicit invocation id becomes case_id; otherwise canonicalized typed arguments become args:<json>.",
+  };
+  return schema;
+}
+
+export const WEIGHIN_FIXTURES_JSON_SCHEMA = getFixturesJsonSchema();
 
 export type FixturesSpec = z.infer<typeof FixturesSpecSchema>;
 
@@ -363,5 +489,6 @@ export type RuleValue = z.infer<typeof RuleValueSchema>;
 export type GlobalThresholds = z.infer<typeof GlobalThresholdsSchema>;
 export type InvocationArg = z.infer<typeof InvocationArgSchema>;
 export type BoundInvocationArg = z.infer<typeof BoundInvocationArgSchema>;
+export type SetupInvocationSpec = z.infer<typeof SetupInvocationSpecSchema>;
 export type InvocationSpec = z.infer<typeof InvocationSpecSchema>;
 export type ContractSpec = z.infer<typeof ContractSpecSchema>;

@@ -119,6 +119,16 @@ test("contract code below the minimum window fails before any submission", async
   assert.equal(calls.mutations, 0);
 });
 
+test("invalid deployment confirmation deadlines fail before any ledger probe", async () => {
+  const { server, calls } = makeServer();
+  await assert.rejects(
+    () => run(server, { deploymentTimeoutSeconds: 0 }),
+    /between 1 and 600 seconds/,
+  );
+  assert.equal(calls.reads, 0);
+  assert.equal(calls.mutations, 0);
+});
+
 test("a deployed instance whose code entry is gone fails without mutating", async () => {
   const { server, calls } = makeServer({
     instanceLiveUntil: HEALTHY,
@@ -136,7 +146,10 @@ test("missing TTL metadata fails closed", async () => {
 
 test("minTtlLedgers is honored in both directions", async () => {
   const live = LATEST + 50;
-  const { server } = makeServer({ instanceLiveUntil: live, codeLiveUntil: live });
+  const { server } = makeServer({
+    instanceLiveUntil: live,
+    codeLiveUntil: live,
+  });
   await run(server, { minTtlLedgers: 50 });
   await assert.rejects(
     () => run(server, { minTtlLedgers: 51 }),

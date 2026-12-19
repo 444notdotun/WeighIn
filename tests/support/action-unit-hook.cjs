@@ -32,7 +32,11 @@ globalThis.fetch = async (url, options) => {
     if (!method) return new Response("still warming", { status: 502 });
     if (method === "getLedgerEntries")
       return new Response(
-        JSON.stringify({ jsonrpc: "2.0", id: request.id, result: { entries: [], latestLedger: 100 } }),
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: request.id,
+          result: { entries: [], latestLedger: 100 },
+        }),
       );
   }
   const result =
@@ -48,7 +52,9 @@ globalThis.fetch = async (url, options) => {
         }
       : { status: mode === "rpc-unhealthy" ? "starting" : "healthy" };
   if (mode === "rpc-invalid-envelope" && method === "getHealth") {
-    return new Response(JSON.stringify({ jsonrpc: "2.0", id: request.id + 1, result }));
+    return new Response(
+      JSON.stringify({ jsonrpc: "2.0", id: request.id + 1, result }),
+    );
   }
   return new Response(
     JSON.stringify({
@@ -74,7 +80,10 @@ Module._load = function (name, parent, ...args) {
     parent?.filename.endsWith("/dist/cancellation.js") ||
     parent?.filename.endsWith("/dist/git-utils.js")
   ) {
-    if (name === "@actions/core" && parent?.filename.endsWith("/dist/action.js")) {
+    if (
+      name === "@actions/core" &&
+      parent?.filename.endsWith("/dist/action.js")
+    ) {
       const core = load.call(this, name, parent, ...args);
       if (mode === "summary-delivery-failure") {
         let failedFirstWrite = false;
@@ -102,7 +111,17 @@ Module._load = function (name, parent, ...args) {
       }
       return core;
     }
-    if (name === "@actions/github") return { context: { payload: {} } };
+    if (name === "@actions/github") {
+      if (mode === "metadata") {
+        return {
+          context: {
+            payload: { pull_request: { number: 42 } },
+            repo: { owner: "WeighInNG", repo: "WeighIn" },
+          },
+        };
+      }
+      return { context: { payload: {} } };
+    }
     if (name === "@actions/exec")
       return {
         exec: async (command, argv, options = {}) => {
@@ -174,6 +193,7 @@ Module._load = function (name, parent, ...args) {
       };
     if (name === "./measurement" && mode !== "funding-exhausted")
       return {
+        ...load.call(this, name, parent, ...args),
         runMeasurement: async (options) => {
           logKeyPath(options.keyFile, options.fixtureId);
           const isBase = !options.fixturesPath.startsWith(

@@ -27,8 +27,12 @@ Cargo workspace prevents it from joining a caller's contract workspace. Cargo, i
 WeighIn does not install them. On GitHub, the Action sources reside beside its
 bundle, independently of the caller's workspace or base worktree.
 
-For an already-built compatible executable, set `WEIGHIN_HELPER_PATH` to its
-absolute path, or use `helperPath` in `runMeasurement` options. Overrides are
+For an already-built compatible executable, pass `--helper-path <path>` to the
+CLI, set `WEIGHIN_HELPER_PATH`, or use `helperPath` in `runMeasurement` options.
+The flag takes precedence over the environment variable. Relative paths resolve
+from the working directory. A missing or nonexecutable override fails without
+trying another helper or building one. The Linux x64 and standalone protocol-28
+requirements apply to overrides. Overrides are
 validated for executable access and versioned output; the binary's SHA256 is
 recorded. Missing binaries, malformed output, host failures and unsupported
 protocols produce errors, not measurements containing zero.
@@ -55,6 +59,8 @@ The Action already does so; the CLI consumes existing WASMs.
 
 ```bash
 node dist/cli.js weighin-fixtures.json --rpc-url http://localhost:8000/rpc --output weighin-results.json
+# Reuse a compatible helper that has already been built.
+node dist/cli.js weighin-fixtures.json --helper-path ./path/to/weighin-simulation --output weighin-results.json
 ```
 
 The CLI writes measurement JSON and exits 1 on measurement failure. It remains a
@@ -68,6 +74,17 @@ Before establishing RPC connections, initializing deployer accounts, or submitti
 - **WASM binary magic header**: The file must begin with the 8-byte WebAssembly binary magic number and version (`\0asm\x01\x00\x00\x00`). Truncated or non-WASM files are rejected immediately.
 - **Multi-error aggregation**: When multiple declared WASMs are invalid across one or more contracts, WeighIn aggregates all validation failures into a single contextual error listing `[fixtureId / contractLabel]`, failing closed before funding accounts.
 - **Strict target resolution**: Cross-target substitution (e.g., falling back to `wasm32-unknown-unknown` when `wasm32v1-none` is declared) is disabled by default. If a declared path is missing, measurement fails immediately. To opt in explicitly, pass `--allow-cross-target-substitution` in the CLI, `allow-cross-target-substitution: true` in the Action, or set `WEIGHIN_ALLOW_CROSS_TARGET_SUBSTITUTION=true`.
+
+## Deployment confirmation deadline
+
+Each submitted WASM upload or contract-creation transaction has a bounded
+confirmation deadline of 30 seconds by default. Set the Action input
+`deployment-timeout-seconds`, the CLI option `--deployment-timeout-seconds`, or
+the public `RunMeasurementOptions.deploymentTimeoutSeconds` property to an
+integer from 1 through 600 seconds. The deadline covers RPC polling and a
+pending RPC response; expiry fails closed with the transaction phase, hash and
+elapsed time. The deadline applies separately to each submitted transaction,
+not to the whole measurement.
 
 ## Source and immutable state
 
@@ -132,6 +149,7 @@ Measurement and helper operations accept an optional `signal?: AbortSignal` acro
 - **Native helper execution**: `simulateSnapshot` and `execute` pass `signal` to Node's `execFile`, which terminates the spawned native helper child process promptly (`SIGTERM` / `SIGKILL`) on abort.
 - **Simulation and transient recovery**: `measureInvocation` aborts transient captive-core retry delays immediately upon cancellation and halts retry loops.
 - **Resource protection**: Caller-provided key files (`keyFile`) are never created, modified or deleted by the API, whether a run succeeds, fails or is cancelled. When no `keyFile` is given, the API creates a private temporary directory for the deployer key and removes it when the run finishes, fails or is cancelled, so each such run uses a fresh deployer account. Scratch files are cleaned up.
+- **Shared deployer sequence serialization**: When multiple API calls or concurrent contract deployments in the same process use a shared caller-supplied deployer account, transaction sequence usage is serialized via same-process mutex locking keyed by network and public account. Ownership is released on rejected or failed transactions so concurrent calls neither sign duplicate sequence numbers nor hang.
 - **Fail-closed guarantees**: Cancelled measurements throw explicit cancellation errors (`AbortError`) and never produce synthetic zero or fallback benchmarks.
 - **Action cancellation scope**: `src/cancellation.ts` handles `SIGTERM`/`SIGINT` for the Action by aborting the measurement signal, terminating tracked child processes (git, Stellar/Cargo builds, custom build commands, native helper) with `SIGTERM` then `SIGKILL`, and only afterward removing owned temporary paths. Owned paths are limited to fresh `weighin-` `mkdtemp` directories directly under the OS temporary root: the BASE worktree, the Action-owned deployer key directory and build scratch directories. The caller's HEAD checkout, caller-supplied `keyFile`, report and metadata outputs are never registered for cleanup. A cancelled run sets a nonzero exit code and reports failure; no passing benchmark or policy result is published.
 
@@ -206,9 +224,13 @@ Existing config files are validated before measurement: unknown keys/rules, wron
 types, negative/nonfinite caps and malformed percentages fail. A nonignored
 function policy without any matched case fails explicitly. `ignore` is an opt-out;
 it does not establish a comparison. Valid numeric caps and named decimal caps
-remain supported. Downstream consumers must treat `fail` with `{}` diff JSON as
-an unsuccessful comparison, not a passing report. Error job summaries explain
-that no passing comparison/policy result was established.
+remain supported. Percentage-policy decisions are exact: decimal limits are
+parsed as rationals and compared with safe-integer consumption counters, equality
+passes, and unsafe counters or malformed decimals fail closed. Displayed
+percentages remain rounded presentation values. Downstream consumers must treat
+`fail` with `{}` diff JSON as an unsuccessful comparison, not a passing report.
+Error job summaries explain that no passing comparison/policy result was
+established.
 
 See [Stage 1C proof](experiments/fail-closed/verification.json). The local live
 harness also injects checkout/worktree/build failures, removes BASE fixtures/WASM,

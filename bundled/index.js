@@ -1352,14 +1352,14 @@ var require_util = __commonJS({
         }
         const port = url2.port != null ? url2.port : url2.protocol === "https:" ? 443 : 80;
         let origin = url2.origin != null ? url2.origin : `${url2.protocol || ""}//${url2.hostname || ""}:${port}`;
-        let path11 = url2.path != null ? url2.path : `${url2.pathname || ""}${url2.search || ""}`;
+        let path12 = url2.path != null ? url2.path : `${url2.pathname || ""}${url2.search || ""}`;
         if (origin[origin.length - 1] === "/") {
           origin = origin.slice(0, origin.length - 1);
         }
-        if (path11 && path11[0] !== "/") {
-          path11 = `/${path11}`;
+        if (path12 && path12[0] !== "/") {
+          path12 = `/${path12}`;
         }
-        return new URL(`${origin}${path11}`);
+        return new URL(`${origin}${path12}`);
       }
       if (!isHttpOrHttpsPrefixed(url2.origin || url2.protocol)) {
         throw new InvalidArgumentError("Invalid URL protocol: the URL must start with `http:` or `https:`.");
@@ -1810,39 +1810,39 @@ var require_diagnostics = __commonJS({
       });
       diagnosticsChannel.channel("undici:client:sendHeaders").subscribe((evt) => {
         const {
-          request: { method, path: path11, origin }
+          request: { method, path: path12, origin }
         } = evt;
-        debuglog("sending request to %s %s/%s", method, origin, path11);
+        debuglog("sending request to %s %s/%s", method, origin, path12);
       });
       diagnosticsChannel.channel("undici:request:headers").subscribe((evt) => {
         const {
-          request: { method, path: path11, origin },
+          request: { method, path: path12, origin },
           response: { statusCode }
         } = evt;
         debuglog(
           "received response to %s %s/%s - HTTP %d",
           method,
           origin,
-          path11,
+          path12,
           statusCode
         );
       });
       diagnosticsChannel.channel("undici:request:trailers").subscribe((evt) => {
         const {
-          request: { method, path: path11, origin }
+          request: { method, path: path12, origin }
         } = evt;
-        debuglog("trailers received from %s %s/%s", method, origin, path11);
+        debuglog("trailers received from %s %s/%s", method, origin, path12);
       });
       diagnosticsChannel.channel("undici:request:error").subscribe((evt) => {
         const {
-          request: { method, path: path11, origin },
+          request: { method, path: path12, origin },
           error: error63
         } = evt;
         debuglog(
           "request to %s %s/%s errored - %s",
           method,
           origin,
-          path11,
+          path12,
           error63.message
         );
       });
@@ -1891,9 +1891,9 @@ var require_diagnostics = __commonJS({
         });
         diagnosticsChannel.channel("undici:client:sendHeaders").subscribe((evt) => {
           const {
-            request: { method, path: path11, origin }
+            request: { method, path: path12, origin }
           } = evt;
-          debuglog("sending request to %s %s/%s", method, origin, path11);
+          debuglog("sending request to %s %s/%s", method, origin, path12);
         });
       }
       diagnosticsChannel.channel("undici:websocket:open").subscribe((evt) => {
@@ -1956,7 +1956,7 @@ var require_request = __commonJS({
     var kHandler = Symbol("handler");
     var Request2 = class {
       constructor(origin, {
-        path: path11,
+        path: path12,
         method,
         body,
         headers,
@@ -1971,11 +1971,11 @@ var require_request = __commonJS({
         expectContinue,
         servername
       }, handler2) {
-        if (typeof path11 !== "string") {
+        if (typeof path12 !== "string") {
           throw new InvalidArgumentError("path must be a string");
-        } else if (path11[0] !== "/" && !(path11.startsWith("http://") || path11.startsWith("https://")) && method !== "CONNECT") {
+        } else if (path12[0] !== "/" && !(path12.startsWith("http://") || path12.startsWith("https://")) && method !== "CONNECT") {
           throw new InvalidArgumentError("path must be an absolute URL or start with a slash");
-        } else if (invalidPathRegex.test(path11)) {
+        } else if (invalidPathRegex.test(path12)) {
           throw new InvalidArgumentError("invalid request path");
         }
         if (typeof method !== "string") {
@@ -2041,7 +2041,7 @@ var require_request = __commonJS({
         this.completed = false;
         this.aborted = false;
         this.upgrade = upgrade || null;
-        this.path = query ? buildURL2(path11, query) : path11;
+        this.path = query ? buildURL2(path12, query) : path12;
         this.origin = origin;
         this.idempotent = idempotent == null ? method === "HEAD" || method === "GET" : idempotent;
         this.blocking = blocking == null ? false : blocking;
@@ -6734,7 +6734,7 @@ var require_client_h1 = __commonJS({
       return method !== "GET" && method !== "HEAD" && method !== "OPTIONS" && method !== "TRACE" && method !== "CONNECT";
     }
     function writeH1(client, request3) {
-      const { method, path: path11, host, upgrade, blocking, reset } = request3;
+      const { method, path: path12, host, upgrade, blocking, reset } = request3;
       let { body, headers, contentLength } = request3;
       const expectsPayload = method === "PUT" || method === "POST" || method === "PATCH" || method === "QUERY" || method === "PROPFIND" || method === "PROPPATCH";
       if (util.isFormDataLike(body)) {
@@ -6815,7 +6815,7 @@ var require_client_h1 = __commonJS({
       if (blocking) {
         socket[kBlocking] = true;
       }
-      let header = `${method} ${path11} HTTP/1.1\r
+      let header = `${method} ${path12} HTTP/1.1\r
 `;
       if (typeof host === "string") {
         header += `host: ${host}\r
@@ -7344,7 +7344,7 @@ var require_client_h2 = __commonJS({
     }
     function writeH2(client, request3) {
       const session = client[kHTTP2Session];
-      const { method, path: path11, host, upgrade, expectContinue, signal, headers: reqHeaders } = request3;
+      const { method, path: path12, host, upgrade, expectContinue, signal, headers: reqHeaders } = request3;
       let { body } = request3;
       if (upgrade) {
         util.errorRequest(client, request3, new Error("Upgrade not supported for H2"));
@@ -7441,7 +7441,7 @@ var require_client_h2 = __commonJS({
         });
         return true;
       }
-      headers[HTTP2_HEADER_PATH] = path11;
+      headers[HTTP2_HEADER_PATH] = path12;
       headers[HTTP2_HEADER_SCHEME] = "https";
       const expectsPayload = method === "PUT" || method === "POST" || method === "PATCH";
       if (body && typeof body.read === "function") {
@@ -7794,9 +7794,9 @@ var require_redirect_handler = __commonJS({
           return this.handler.onHeaders(statusCode, headers, resume, statusText);
         }
         const { origin, pathname, search } = util.parseURL(new URL(this.location, this.opts.origin && new URL(this.opts.path, this.opts.origin)));
-        const path11 = search ? `${pathname}${search}` : pathname;
+        const path12 = search ? `${pathname}${search}` : pathname;
         this.opts.headers = cleanRequestHeaders(this.opts.headers, statusCode === 303, this.opts.origin !== origin);
-        this.opts.path = path11;
+        this.opts.path = path12;
         this.opts.origin = origin;
         this.opts.maxRedirections = 0;
         this.opts.query = null;
@@ -9035,10 +9035,10 @@ var require_proxy_agent = __commonJS({
         };
         const {
           origin,
-          path: path11 = "/",
+          path: path12 = "/",
           headers = {}
         } = opts;
-        opts.path = origin + path11;
+        opts.path = origin + path12;
         if (!("host" in headers) && !("Host" in headers)) {
           const { host } = new URL2(origin);
           headers.host = host;
@@ -11010,20 +11010,20 @@ var require_mock_utils = __commonJS({
       }
       return true;
     }
-    function safeUrl(path11) {
-      if (typeof path11 !== "string") {
-        return path11;
+    function safeUrl(path12) {
+      if (typeof path12 !== "string") {
+        return path12;
       }
-      const pathSegments = path11.split("?");
+      const pathSegments = path12.split("?");
       if (pathSegments.length !== 2) {
-        return path11;
+        return path12;
       }
       const qp = new URLSearchParams(pathSegments.pop());
       qp.sort();
       return [...pathSegments, qp.toString()].join("?");
     }
-    function matchKey(mockDispatch2, { path: path11, method, body, headers }) {
-      const pathMatch = matchValue(mockDispatch2.path, path11);
+    function matchKey(mockDispatch2, { path: path12, method, body, headers }) {
+      const pathMatch = matchValue(mockDispatch2.path, path12);
       const methodMatch = matchValue(mockDispatch2.method, method);
       const bodyMatch = typeof mockDispatch2.body !== "undefined" ? matchValue(mockDispatch2.body, body) : true;
       const headersMatch = matchHeaders(mockDispatch2, headers);
@@ -11045,7 +11045,7 @@ var require_mock_utils = __commonJS({
     function getMockDispatch(mockDispatches, key) {
       const basePath = key.query ? buildURL2(key.path, key.query) : key.path;
       const resolvedPath = typeof basePath === "string" ? safeUrl(basePath) : basePath;
-      let matchedMockDispatches = mockDispatches.filter(({ consumed }) => !consumed).filter(({ path: path11 }) => matchValue(safeUrl(path11), resolvedPath));
+      let matchedMockDispatches = mockDispatches.filter(({ consumed }) => !consumed).filter(({ path: path12 }) => matchValue(safeUrl(path12), resolvedPath));
       if (matchedMockDispatches.length === 0) {
         throw new MockNotMatchedError(`Mock dispatch not matched for path '${resolvedPath}'`);
       }
@@ -11083,9 +11083,9 @@ var require_mock_utils = __commonJS({
       }
     }
     function buildKey(opts) {
-      const { path: path11, method, body, headers, query } = opts;
+      const { path: path12, method, body, headers, query } = opts;
       return {
-        path: path11,
+        path: path12,
         method,
         body,
         headers,
@@ -11548,10 +11548,10 @@ var require_pending_interceptors_formatter = __commonJS({
       }
       format(pendingInterceptors) {
         const withPrettyHeaders = pendingInterceptors.map(
-          ({ method, path: path11, data: { statusCode }, persist, times, timesInvoked, origin }) => ({
+          ({ method, path: path12, data: { statusCode }, persist, times, timesInvoked, origin }) => ({
             Method: method,
             Origin: origin,
-            Path: path11,
+            Path: path12,
             "Status code": statusCode,
             Persistent: persist ? PERSISTENT : NOT_PERSISTENT,
             Invocations: timesInvoked,
@@ -16430,9 +16430,9 @@ var require_util6 = __commonJS({
         }
       }
     }
-    function validateCookiePath(path11) {
-      for (let i = 0; i < path11.length; ++i) {
-        const code = path11.charCodeAt(i);
+    function validateCookiePath(path12) {
+      for (let i = 0; i < path12.length; ++i) {
+        const code = path12.charCodeAt(i);
         if (code < 32 || // exclude CTLs (0-31)
         code > 126 || // exclude DEL and non-ascii
         code === 59) {
@@ -19352,11 +19352,11 @@ var require_undici = __commonJS({
           if (typeof opts.path !== "string") {
             throw new InvalidArgumentError("invalid opts.path");
           }
-          let path11 = opts.path;
+          let path12 = opts.path;
           if (!opts.path.startsWith("/")) {
-            path11 = `/${path11}`;
+            path12 = `/${path12}`;
           }
-          url2 = new URL(util.parseOrigin(url2).origin + path11);
+          url2 = new URL(util.parseOrigin(url2).origin + path12);
         } else {
           if (!opts) {
             opts = typeof url2 === "object" ? url2 : {};
@@ -20659,7 +20659,7 @@ var require_path_utils = __commonJS({
     exports2.toPosixPath = toPosixPath;
     exports2.toWin32Path = toWin32Path;
     exports2.toPlatformPath = toPlatformPath;
-    var path11 = __importStar(require("path"));
+    var path12 = __importStar(require("path"));
     function toPosixPath(pth) {
       return pth.replace(/[\\]/g, "/");
     }
@@ -20667,7 +20667,7 @@ var require_path_utils = __commonJS({
       return pth.replace(/[/]/g, "\\");
     }
     function toPlatformPath(pth) {
-      return pth.replace(/[/\\]/g, path11.sep);
+      return pth.replace(/[/\\]/g, path12.sep);
     }
   }
 });
@@ -20730,7 +20730,7 @@ var require_io_util = __commonJS({
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.getCmdPath = exports2.tryGetExecutablePath = exports2.isRooted = exports2.isDirectory = exports2.exists = exports2.READONLY = exports2.UV_FS_O_EXLOCK = exports2.IS_WINDOWS = exports2.unlink = exports2.symlink = exports2.stat = exports2.rmdir = exports2.rm = exports2.rename = exports2.readlink = exports2.readdir = exports2.open = exports2.mkdir = exports2.lstat = exports2.copyFile = exports2.chmod = void 0;
     var fs10 = __importStar(require("fs"));
-    var path11 = __importStar(require("path"));
+    var path12 = __importStar(require("path"));
     _a4 = fs10.promises, exports2.chmod = _a4.chmod, exports2.copyFile = _a4.copyFile, exports2.lstat = _a4.lstat, exports2.mkdir = _a4.mkdir, exports2.open = _a4.open, exports2.readdir = _a4.readdir, exports2.readlink = _a4.readlink, exports2.rename = _a4.rename, exports2.rm = _a4.rm, exports2.rmdir = _a4.rmdir, exports2.stat = _a4.stat, exports2.symlink = _a4.symlink, exports2.unlink = _a4.unlink;
     exports2.IS_WINDOWS = process.platform === "win32";
     exports2.UV_FS_O_EXLOCK = 268435456;
@@ -20779,7 +20779,7 @@ var require_io_util = __commonJS({
         }
         if (stats && stats.isFile()) {
           if (exports2.IS_WINDOWS) {
-            const upperExt = path11.extname(filePath).toUpperCase();
+            const upperExt = path12.extname(filePath).toUpperCase();
             if (extensions.some((validExt) => validExt.toUpperCase() === upperExt)) {
               return filePath;
             }
@@ -20803,11 +20803,11 @@ var require_io_util = __commonJS({
           if (stats && stats.isFile()) {
             if (exports2.IS_WINDOWS) {
               try {
-                const directory = path11.dirname(filePath);
-                const upperName = path11.basename(filePath).toUpperCase();
+                const directory = path12.dirname(filePath);
+                const upperName = path12.basename(filePath).toUpperCase();
                 for (const actualName of yield exports2.readdir(directory)) {
                   if (upperName === actualName.toUpperCase()) {
-                    filePath = path11.join(directory, actualName);
+                    filePath = path12.join(directory, actualName);
                     break;
                   }
                 }
@@ -20902,7 +20902,7 @@ var require_io = __commonJS({
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.findInPath = exports2.which = exports2.mkdirP = exports2.rmRF = exports2.mv = exports2.cp = void 0;
     var assert_1 = require("assert");
-    var path11 = __importStar(require("path"));
+    var path12 = __importStar(require("path"));
     var ioUtil = __importStar(require_io_util());
     function cp(source, dest, options = {}) {
       return __awaiter2(this, void 0, void 0, function* () {
@@ -20911,7 +20911,7 @@ var require_io = __commonJS({
         if (destStat && destStat.isFile() && !force) {
           return;
         }
-        const newDest = destStat && destStat.isDirectory() && copySourceDirectory ? path11.join(dest, path11.basename(source)) : dest;
+        const newDest = destStat && destStat.isDirectory() && copySourceDirectory ? path12.join(dest, path12.basename(source)) : dest;
         if (!(yield ioUtil.exists(source))) {
           throw new Error(`no such file or directory: ${source}`);
         }
@@ -20923,7 +20923,7 @@ var require_io = __commonJS({
             yield cpDirRecursive(source, newDest, 0, force);
           }
         } else {
-          if (path11.relative(source, newDest) === "") {
+          if (path12.relative(source, newDest) === "") {
             throw new Error(`'${newDest}' and '${source}' are the same file`);
           }
           yield copyFile(source, newDest, force);
@@ -20936,7 +20936,7 @@ var require_io = __commonJS({
         if (yield ioUtil.exists(dest)) {
           let destExists = true;
           if (yield ioUtil.isDirectory(dest)) {
-            dest = path11.join(dest, path11.basename(source));
+            dest = path12.join(dest, path12.basename(source));
             destExists = yield ioUtil.exists(dest);
           }
           if (destExists) {
@@ -20947,7 +20947,7 @@ var require_io = __commonJS({
             }
           }
         }
-        yield mkdirP(path11.dirname(dest));
+        yield mkdirP(path12.dirname(dest));
         yield ioUtil.rename(source, dest);
       });
     }
@@ -21010,7 +21010,7 @@ var require_io = __commonJS({
         }
         const extensions = [];
         if (ioUtil.IS_WINDOWS && process.env["PATHEXT"]) {
-          for (const extension of process.env["PATHEXT"].split(path11.delimiter)) {
+          for (const extension of process.env["PATHEXT"].split(path12.delimiter)) {
             if (extension) {
               extensions.push(extension);
             }
@@ -21023,12 +21023,12 @@ var require_io = __commonJS({
           }
           return [];
         }
-        if (tool.includes(path11.sep)) {
+        if (tool.includes(path12.sep)) {
           return [];
         }
         const directories = [];
         if (process.env.PATH) {
-          for (const p of process.env.PATH.split(path11.delimiter)) {
+          for (const p of process.env.PATH.split(path12.delimiter)) {
             if (p) {
               directories.push(p);
             }
@@ -21036,7 +21036,7 @@ var require_io = __commonJS({
         }
         const matches = [];
         for (const directory of directories) {
-          const filePath = yield ioUtil.tryGetExecutablePath(path11.join(directory, tool), extensions);
+          const filePath = yield ioUtil.tryGetExecutablePath(path12.join(directory, tool), extensions);
           if (filePath) {
             matches.push(filePath);
           }
@@ -21152,7 +21152,7 @@ var require_toolrunner = __commonJS({
     var os5 = __importStar(require("os"));
     var events = __importStar(require("events"));
     var child = __importStar(require("child_process"));
-    var path11 = __importStar(require("path"));
+    var path12 = __importStar(require("path"));
     var io = __importStar(require_io());
     var ioUtil = __importStar(require_io_util());
     var timers_1 = require("timers");
@@ -21367,7 +21367,7 @@ var require_toolrunner = __commonJS({
       exec() {
         return __awaiter2(this, void 0, void 0, function* () {
           if (!ioUtil.isRooted(this.toolPath) && (this.toolPath.includes("/") || IS_WINDOWS && this.toolPath.includes("\\"))) {
-            this.toolPath = path11.resolve(process.cwd(), this.options.cwd || process.cwd(), this.toolPath);
+            this.toolPath = path12.resolve(process.cwd(), this.options.cwd || process.cwd(), this.toolPath);
           }
           this.toolPath = yield io.which(this.toolPath, true);
           return new Promise((resolve9, reject) => __awaiter2(this, void 0, void 0, function* () {
@@ -21908,7 +21908,7 @@ var require_core = __commonJS({
     var file_command_1 = require_file_command();
     var utils_1 = require_utils();
     var os5 = __importStar(require("os"));
-    var path11 = __importStar(require("path"));
+    var path12 = __importStar(require("path"));
     var oidc_utils_1 = require_oidc_utils();
     var ExitCode;
     (function(ExitCode2) {
@@ -21934,7 +21934,7 @@ var require_core = __commonJS({
       } else {
         (0, command_1.issueCommand)("add-path", {}, inputPath);
       }
-      process.env["PATH"] = `${inputPath}${path11.delimiter}${process.env["PATH"]}`;
+      process.env["PATH"] = `${inputPath}${path12.delimiter}${process.env["PATH"]}`;
     }
     function getInput3(name, options) {
       const val = process.env[`INPUT_${name.replace(/ /g, "_").toUpperCase()}`] || "";
@@ -22069,8 +22069,8 @@ var init_context = __esm({
           if ((0, import_fs.existsSync)(process.env.GITHUB_EVENT_PATH)) {
             this.payload = JSON.parse((0, import_fs.readFileSync)(process.env.GITHUB_EVENT_PATH, { encoding: "utf8" }));
           } else {
-            const path11 = process.env.GITHUB_EVENT_PATH;
-            process.stdout.write(`GITHUB_EVENT_PATH ${path11} does not exist${import_os.EOL}`);
+            const path12 = process.env.GITHUB_EVENT_PATH;
+            process.stdout.write(`GITHUB_EVENT_PATH ${path12} does not exist${import_os.EOL}`);
           }
         }
         this.eventName = process.env.GITHUB_EVENT_NAME;
@@ -31147,14 +31147,14 @@ var require_compiler = __commonJS({
           } else {
             var kind = containerKinds.get(next);
             if (kind !== DOTTED_TABLE && kind !== IMPLICIT_TABLE) {
-              var path11 = pathKey(prefix.concat(keys.slice(0, i + 1)));
+              var path12 = pathKey(prefix.concat(keys.slice(0, i + 1)));
               if (kind === HEADER_TABLE) {
-                genError("Cannot use dotted keys to extend table '" + path11 + "' defined elsewhere.", off);
+                genError("Cannot use dotted keys to extend table '" + path12 + "' defined elsewhere.", off);
               }
               if (kind === INLINE_TABLE) {
-                genError("Cannot extend inline table '" + path11 + "'.", off);
+                genError("Cannot extend inline table '" + path12 + "'.", off);
               }
-              genError("Cannot redefine existing key '" + path11 + "'.", off);
+              genError("Cannot redefine existing key '" + path12 + "'.", off);
             }
           }
           table = next;
@@ -31221,10 +31221,10 @@ var require_compiler = __commonJS({
         return table;
       }
       function setPath(node2) {
-        var path11 = node2.value;
+        var path12 = node2.value;
         var off = node2.offset;
-        var parent = resolveParentTable(path11, off);
-        var name = path11[path11.length - 1];
+        var parent = resolveParentTable(path12, off);
+        var name = path12[path12.length - 1];
         var table = parent[name];
         if (table === void 0) {
           table = createTable(HEADER_TABLE);
@@ -31232,35 +31232,35 @@ var require_compiler = __commonJS({
         } else if (containerKinds.get(table) === IMPLICIT_TABLE) {
           containerKinds.set(table, HEADER_TABLE);
         } else {
-          genError("Cannot redefine existing key '" + pathKey(path11) + "'.", off);
+          genError("Cannot redefine existing key '" + pathKey(path12) + "'.", off);
         }
         context3 = table;
-        currentPath = path11;
+        currentPath = path12;
       }
       function addTableArray(node2) {
-        var path11 = node2.value;
+        var path12 = node2.value;
         var off = node2.offset;
-        var parent = resolveParentTable(path11, off);
-        var name = path11[path11.length - 1];
+        var parent = resolveParentTable(path12, off);
+        var name = path12[path12.length - 1];
         var tableArray = parent[name];
         if (tableArray === void 0) {
           tableArray = createTableArray();
           parent[name] = tableArray;
         } else if (containerKinds.get(tableArray) !== TABLE_ARRAY) {
           if (Array.isArray(tableArray)) {
-            genError("Cannot append to statically defined array '" + pathKey(path11) + "'.", off);
+            genError("Cannot append to statically defined array '" + pathKey(path12) + "'.", off);
           }
-          genError("Cannot redefine existing key '" + pathKey(path11) + "'.", off);
+          genError("Cannot redefine existing key '" + pathKey(path12) + "'.", off);
         }
         var table = createTable(HEADER_TABLE);
         tableArray.push(table);
         context3 = table;
-        currentPath = path11;
+        currentPath = path12;
       }
-      function resolveParentTable(path11, off) {
+      function resolveParentTable(path12, off) {
         var table = data;
-        for (var i = 0; i < path11.length - 1; i++) {
-          var key = path11[i];
+        for (var i = 0; i < path12.length - 1; i++) {
+          var key = path12[i];
           var next = table[key];
           if (next === void 0) {
             next = createTable(IMPLICIT_TABLE);
@@ -31270,7 +31270,7 @@ var require_compiler = __commonJS({
           if (kind === TABLE_ARRAY) {
             next = next[next.length - 1];
           } else if (kind === void 0 || kind === INLINE_TABLE) {
-            genError("Cannot redefine existing key '" + pathKey(path11.slice(0, i + 1)) + "'.", off);
+            genError("Cannot redefine existing key '" + pathKey(path12.slice(0, i + 1)) + "'.", off);
           }
           table = next;
         }
@@ -31326,7 +31326,7 @@ var core4 = __toESM(require_core());
 var exec3 = __toESM(require_exec());
 init_github();
 var fs9 = __toESM(require("fs"));
-var path10 = __toESM(require("path"));
+var path11 = __toESM(require("path"));
 var os4 = __toESM(require("os"));
 
 // src/measurement.ts
@@ -32154,10 +32154,10 @@ function mergeDefs(...defs) {
 function cloneDef(schema) {
   return mergeDefs(schema._zod.def);
 }
-function getElementAtPath(obj, path11) {
-  if (!path11)
+function getElementAtPath(obj, path12) {
+  if (!path12)
     return obj;
-  return path11.reduce((acc, key) => acc?.[key], obj);
+  return path12.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -32497,11 +32497,11 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path11, issues) {
+function prefixIssues(path12, issues) {
   return issues.map((iss) => {
     var _a4;
     (_a4 = iss).path ?? (_a4.path = []);
-    iss.path.unshift(path11);
+    iss.path.unshift(path12);
     return iss;
   });
 }
@@ -32963,16 +32963,16 @@ function flattenError(error63, mapper = (issue2) => issue2.message) {
 }
 function formatError(error63, mapper = (issue2) => issue2.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error64, path11 = []) => {
+  const processError = (error64, path12 = []) => {
     for (const issue2 of error64.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path11, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path12, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path11, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path12, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path11, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path12, ...issue2.path]);
       } else {
-        const fullpath = [...path11, ...issue2.path];
+        const fullpath = [...path12, ...issue2.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue2));
         } else {
@@ -33011,17 +33011,17 @@ function formatError(error63, mapper = (issue2) => issue2.message) {
 }
 function treeifyError(error63, mapper = (issue2) => issue2.message) {
   const result = { errors: [] };
-  const processError = (error64, path11 = []) => {
+  const processError = (error64, path12 = []) => {
     var _a4;
     for (const issue2 of error64.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path11, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path12, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path11, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path12, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path11, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path12, ...issue2.path]);
       } else {
-        const fullpath = [...path11, ...issue2.path];
+        const fullpath = [...path12, ...issue2.path];
         if (fullpath.length === 0) {
           result.errors.push(mapper(issue2));
           continue;
@@ -33060,8 +33060,8 @@ function treeifyError(error63, mapper = (issue2) => issue2.message) {
 }
 function toDotPath(_path) {
   const segs = [];
-  const path11 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
-  for (const seg of path11) {
+  const path12 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
+  for (const seg of path12) {
     if (typeof seg === "number")
       segs.push(`[${seg}]`);
     else if (typeof seg === "symbol")
@@ -50199,13 +50199,13 @@ function resolveRef(ref, ctx) {
   if (!ref.startsWith("#")) {
     throw new Error("External $ref is not supported, only local refs (#/...) are allowed");
   }
-  const path11 = ref.slice(1).split("/").filter(Boolean);
-  if (path11.length === 0) {
+  const path12 = ref.slice(1).split("/").filter(Boolean);
+  if (path12.length === 0) {
     return ctx.rootSchema;
   }
   const defsKey = ctx.version === "draft-2020-12" ? "$defs" : "definitions";
-  if (path11[0] === defsKey) {
-    const key = path11[1] === void 0 ? void 0 : decodeJSONPointerSegment(path11[1]);
+  if (path12[0] === defsKey) {
+    const key = path12[1] === void 0 ? void 0 : decodeJSONPointerSegment(path12[1]);
     if (!key || !ctx.defs[key]) {
       throw new Error(`Reference not found: ${ref}`);
     }
@@ -51640,7 +51640,7 @@ function inspectMeasurementRecord(value, index) {
     diagnostics: []
   };
 }
-function validateApprovedMetricProvenance(key, metric, path11, version3, diagnostics) {
+function validateApprovedMetricProvenance(key, metric, path12, version3, diagnostics) {
   const approved = APPROVED_METRIC_PROVENANCE[key];
   const allowedFields = approved.availability === "unavailable" ? ["availability", "consumed", "limit", "reason"] : [
     "availability",
@@ -51664,7 +51664,7 @@ function validateApprovedMetricProvenance(key, metric, path11, version3, diagnos
     const expected = expectedValues[field];
     if (metric[field] !== expected && (expected !== void 0 || metric[field] !== void 0)) {
       diagnostics.push({
-        path: `${path11}.${field}`,
+        path: `${path12}.${field}`,
         version: version3,
         code: "UNAPPROVED_METRIC_PROVENANCE",
         message: `Schema 5 metric ${key} has unapproved ${field} provenance`
@@ -51673,7 +51673,7 @@ function validateApprovedMetricProvenance(key, metric, path11, version3, diagnos
   }
   if (approved.availability === "unavailable" && metric.limit !== null || approved.availability === "measured" && "limitReason" in approved && metric.limit !== null || approved.availability === "measured" && "limitSource" in approved && metric.limit === null) {
     diagnostics.push({
-      path: `${path11}.limit`,
+      path: `${path12}.limit`,
       version: version3,
       code: "UNAPPROVED_METRIC_PROVENANCE",
       message: `Schema 5 metric ${key} has an unapproved limit shape`
@@ -51682,7 +51682,7 @@ function validateApprovedMetricProvenance(key, metric, path11, version3, diagnos
   for (const field of Object.keys(metric)) {
     if (!allowedFields.includes(field)) {
       diagnostics.push({
-        path: `${path11}.${field}`,
+        path: `${path12}.${field}`,
         version: version3,
         code: "UNAPPROVED_METRIC_PROVENANCE",
         message: `Schema 5 metric ${key} contains unsupported provenance field ${field}`
@@ -51916,6 +51916,11 @@ function contractMap(contracts) {
   const validated = validateMeasurementRecords(contracts);
   const result = /* @__PURE__ */ new Map();
   validated.forEach((contract, index) => {
+    if (contract.schema_version !== void 0 && contract.benchmarks.length === 0) {
+      throw new Error(
+        `Contract record has zero benchmark cases: ${contractLabel(contract)}`
+      );
+    }
     const key = resolveContractIdentityKey(contract, index);
     result.set(key, contract);
   });
@@ -52208,29 +52213,35 @@ function diffBenchmarks(base, head, config3) {
 }
 
 // src/config.ts
+var PercentageSchema = external_exports.number().finite().nonnegative();
+function parseAllowPct(rule) {
+  const m = rule.match(/^allow_(\d+(?:\.\d+)?)_percent_increase$/);
+  const value = m ? Number(m[1]) : NaN;
+  return Number.isFinite(value) ? value : null;
+}
 var RuleValueSchema = external_exports.union([
-  external_exports.number(),
+  PercentageSchema,
   external_exports.string().refine(
     (val) => {
-      return val === "ignore" || val === "strict_zero_tolerance" || /^allow_[\d.]+_percent_increase$/.test(val);
+      return val === "ignore" || val === "strict_zero_tolerance" || parseAllowPct(val) !== null;
     },
     {
-      message: "Invalid rule string. Must be 'ignore', 'strict_zero_tolerance', or 'allow_X_percent_increase'"
+      message: "Unsupported threshold rule"
     }
   )
 ]);
 var GlobalThresholdsSchema = external_exports.object({
   fail_on_any_regression: external_exports.boolean().optional(),
-  max_allowed_cpu_increase_pct: external_exports.number().optional(),
-  max_allowed_memory_increase_pct: external_exports.number().optional()
+  max_allowed_cpu_increase_pct: PercentageSchema.optional(),
+  max_allowed_memory_increase_pct: PercentageSchema.optional()
 }).strict();
 var GlobalLimitsSchema = external_exports.partialRecord(
   external_exports.enum(METRIC_KEYS),
-  external_exports.number().nonnegative()
+  PercentageSchema
 );
 var FunctionLimitsSchema = external_exports.partialRecord(
   external_exports.enum(METRIC_KEYS),
-  external_exports.number().nonnegative()
+  PercentageSchema
 );
 var FunctionThresholdsSchema = external_exports.partialRecord(
   external_exports.enum(METRIC_KEYS),
@@ -52245,21 +52256,21 @@ var BenchmarkSelectorSchema = external_exports.object({
 var AggregateBudgetConfigSchema = external_exports.object({
   description: external_exports.string().optional(),
   members: external_exports.array(BenchmarkSelectorSchema).min(1),
-  limits: external_exports.partialRecord(external_exports.enum(METRIC_KEYS), external_exports.number().nonnegative()).optional(),
-  thresholds: external_exports.partialRecord(external_exports.enum(METRIC_KEYS), RuleValueSchema).optional()
+  limits: external_exports.partialRecord(external_exports.enum(METRIC_KEYS), PercentageSchema).optional(),
+  thresholds: FunctionThresholdsSchema.optional()
 }).strict();
 var WeighinConfigSchema = external_exports.object({
-  thresholds: external_exports.object({
-    global: GlobalThresholdsSchema.optional(),
-    functions: external_exports.record(external_exports.string(), FunctionThresholdsSchema).optional(),
-    aggregates: external_exports.record(external_exports.string(), FunctionThresholdsSchema).optional()
-  }).strict().optional(),
   limits: external_exports.object({
     global: GlobalLimitsSchema.optional(),
-    functions: external_exports.record(external_exports.string(), FunctionLimitsSchema).optional(),
-    aggregates: external_exports.record(external_exports.string(), FunctionLimitsSchema).optional()
+    functions: external_exports.record(external_exports.string().min(1), FunctionLimitsSchema).optional(),
+    aggregates: external_exports.record(external_exports.string().min(1), FunctionLimitsSchema).optional()
   }).strict().optional(),
-  aggregates: external_exports.record(external_exports.string(), AggregateBudgetConfigSchema).optional()
+  thresholds: external_exports.object({
+    global: GlobalThresholdsSchema.optional(),
+    functions: external_exports.record(external_exports.string().min(1), FunctionThresholdsSchema).optional(),
+    aggregates: external_exports.record(external_exports.string().min(1), FunctionThresholdsSchema).optional()
+  }).strict().optional(),
+  aggregates: external_exports.record(external_exports.string().min(1), AggregateBudgetConfigSchema).optional()
 }).strict();
 var U64_MAX = 18446744073709551615n;
 var I64_MIN = -9223372036854775808n;
@@ -52419,6 +52430,26 @@ function formatZodIssueMessage(issue2) {
   if (issue2.code === "invalid_value" && "values" in issue2 && Array.isArray(issue2.values)) {
     return "Invalid option";
   }
+  if (issue2.code === "invalid_union" && "errors" in issue2) {
+    const inner = issue2.errors.flatMap((branch) => Array.isArray(branch) ? branch : [branch]).filter(
+      (entry) => !!entry && typeof entry === "object"
+    );
+    const preferred = inner.find(
+      (entry) => entry.code === "custom" && entry.message !== void 0 && !/^invalid/i.test(entry.message)
+    ) ?? inner.find(
+      (entry) => entry.code === "custom" && entry.message !== void 0 && entry.message.length > 0
+    );
+    if (preferred?.message) return preferred.message;
+    const bound = inner.find(
+      (entry) => entry.code === "too_small" && typeof entry === "object"
+    );
+    if (bound)
+      return formatZodIssueMessage(bound);
+    const firstMeaningful = inner.find(
+      (entry) => entry.code !== "invalid_type" && entry.message
+    );
+    if (firstMeaningful?.message) return firstMeaningful.message;
+  }
   if (issue2.code === "too_small" && issue2.origin === "number" && issue2.minimum === 0) {
     return "Number must be >= 0";
   }
@@ -52439,26 +52470,88 @@ var TopLevelInvocationArgSchema = external_exports.unknown().transform((val, ctx
   }
   return result.data;
 });
-var InvocationSpecSchema = external_exports.object({
+var SetupInvocationSpecSchema = external_exports.object({
   id: idSchema.optional(),
   function_name: external_exports.string().min(1),
   args: external_exports.array(TopLevelInvocationArgSchema)
+}).strict();
+var InvocationSpecSchema = external_exports.object({
+  id: idSchema.optional(),
+  function_name: external_exports.string().min(1),
+  args: external_exports.array(TopLevelInvocationArgSchema).default([])
 }).strict();
 var ContractSpecSchema = external_exports.object({
   id: idSchema.optional(),
   wasm_path: external_exports.string().min(1),
   depends_on: external_exports.array(idSchema).optional(),
+  setup_invocations: external_exports.array(SetupInvocationSpecSchema).optional(),
   invocations: external_exports.array(InvocationSpecSchema).min(1)
 }).strict();
 var FixturesSpecSchema = external_exports.object({
   id: idSchema.optional(),
   contracts: external_exports.array(ContractSpecSchema).min(1)
 }).strict();
+function getFixturesJsonSchema() {
+  const schema = external_exports.toJSONSchema(FixturesSpecSchema, {
+    unrepresentable: "any",
+    io: "input"
+  });
+  const properties = schema.properties;
+  const contracts = properties.contracts;
+  const contractItem = contracts.items;
+  const invocationItems = contractItem.properties.invocations;
+  const invocationItem = invocationItems.items;
+  const nonBlank = (node2) => {
+    if (!node2) return;
+    node2.minLength = 1;
+    node2.pattern = "\\S";
+  };
+  nonBlank(properties.id);
+  const contractProperties = contractItem.properties;
+  nonBlank(contractProperties.id);
+  const dependsOn = contractProperties.depends_on;
+  if (dependsOn) nonBlank(dependsOn.items);
+  const invocationProperties = invocationItem.properties;
+  nonBlank(invocationProperties.id);
+  const args = invocationItem.properties.args;
+  const literal2 = external_exports.toJSONSchema(InvocationArgSchema, {
+    unrepresentable: "any"
+  });
+  const binding = external_exports.toJSONSchema(BoundInvocationArgSchema, {
+    unrepresentable: "any"
+  });
+  delete literal2.$schema;
+  delete binding.$schema;
+  const bindingProperties = binding.properties;
+  const bindingObject = bindingProperties.binding;
+  nonBlank(
+    bindingObject.properties.contract
+  );
+  const setupInvocations = contractProperties.setup_invocations;
+  if (setupInvocations) {
+    const setupItem = setupInvocations.items;
+    const setupProperties = setupItem.properties;
+    nonBlank(setupProperties.id);
+    const setupArgs = setupProperties.args;
+    setupArgs.items = { anyOf: [literal2, binding] };
+  }
+  args.items = { anyOf: [literal2, binding] };
+  schema.$id = "https://raw.githubusercontent.com/WeighInNG/WeighIn/main/docs/schemas/weighin-fixtures.schema.json";
+  schema.title = "WeighIn fixture declarations";
+  schema.description = "Input contract for weighin-fixtures.json. Invocation values are checked by the matching runtime argument validator.";
+  schema["x-weighin-identities"] = {
+    fixture: "Explicit top-level id becomes fixture_id; otherwise the normalized relative fixture path becomes path:<path>.",
+    contract: "Explicit contract id becomes logical_id; otherwise normalized wasm_path becomes wasm:<path>.",
+    invocation: "Explicit invocation id becomes case_id; otherwise canonicalized typed arguments become args:<json>."
+  };
+  return schema;
+}
+var WEIGHIN_FIXTURES_JSON_SCHEMA = getFixturesJsonSchema();
 function formatZodError(error63, fileName) {
   const lines = [`Invalid WeighIn configuration in ${fileName}:`];
   for (const issue2 of error63.issues) {
-    const path11 = issue2.path.join(".");
-    lines.push(`- ${path11 || "root"}: ${formatZodIssueMessage(issue2)}`);
+    const path12 = issue2.path.join(".");
+    lines.push(`- ${path12 || "root"}: ${formatZodIssueMessage(issue2)}`);
   }
   return lines.join("\n");
 }
@@ -52482,6 +52575,37 @@ function canonical(value) {
   }
   return value;
 }
+function isTypedArgNode(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value) && typeof value.type === "string" && "value" in value;
+}
+function canonicalArgValue(type, value) {
+  if (type === "vec" && Array.isArray(value)) {
+    return value.map(
+      (item) => isTypedArgNode(item) ? canonicalArg(item) : canonical(item)
+    );
+  }
+  if (type === "map" && Array.isArray(value)) {
+    return value.map((entry) => {
+      if (entry !== null && typeof entry === "object" && !Array.isArray(entry)) {
+        return Object.fromEntries(
+          Object.keys(entry).sort().map((key) => [
+            key,
+            (key === "key" || key === "value") && isTypedArgNode(entry[key]) ? canonicalArg(entry[key]) : canonical(entry[key])
+          ])
+        );
+      }
+      return canonical(entry);
+    });
+  }
+  return canonical(value);
+}
+function canonicalArg(arg) {
+  if ("binding" in arg) {
+    return { type: arg.type.toLowerCase(), binding: canonical(arg.binding) };
+  }
+  const type = arg.type.toLowerCase();
+  return { type, value: canonicalArgValue(type, arg.value) };
+}
 function parseFixtures(raw, fixturePath) {
   let fixtures;
   try {
@@ -52502,11 +52626,20 @@ function parseFixtures(raw, fixturePath) {
       );
     }
     contractIds.add(logical_id);
+    const setupIds = /* @__PURE__ */ new Set();
+    for (const setup of contract.setup_invocations ?? []) {
+      if (setup.id !== void 0) {
+        if (setupIds.has(setup.id)) {
+          throw new Error(
+            `Duplicate setup invocation id in ${logical_id}: id:${setup.id}`
+          );
+        }
+        setupIds.add(setup.id);
+      }
+    }
     const caseIds = /* @__PURE__ */ new Set();
     const invocations = contract.invocations.map((invocation) => {
-      const args = invocation.args.map(
-        (arg) => "binding" in arg ? { type: arg.type.toLowerCase(), binding: canonical(arg.binding) } : { type: arg.type.toLowerCase(), value: canonical(arg.value) }
-      );
+      const args = invocation.args.map((arg) => canonicalArg(arg));
       const case_id = invocation.id === void 0 ? `args:${JSON.stringify(args)}` : `id:${invocation.id}`;
       const key = JSON.stringify([invocation.function_name, case_id]);
       if (caseIds.has(key)) {
@@ -63787,14 +63920,14 @@ function pathPaymentStrictReceive(opts) {
   } catch {
     throw new Error("destination is invalid");
   }
-  const path11 = opts.path ? opts.path : [];
+  const path12 = opts.path ? opts.path : [];
   const paymentOp = new types.PathPaymentStrictReceiveOp({
     sendAsset: opts.sendAsset.toXDRObject(),
     sendMax: toXDRAmount(opts.sendMax),
     destination,
     destAsset: opts.destAsset.toXDRObject(),
     destAmount: toXDRAmount(opts.destAmount),
-    path: path11.map((x) => x.toXDRObject())
+    path: path12.map((x) => x.toXDRObject())
   });
   const opAttributes = {
     sourceAccount: null,
@@ -63828,14 +63961,14 @@ function pathPaymentStrictSend(opts) {
   }
   const destAsset = opts.destAsset.toXDRObject();
   const destMin = toXDRAmount(opts.destMin);
-  const path11 = (opts.path ?? []).map((x) => x.toXDRObject());
+  const path12 = (opts.path ?? []).map((x) => x.toXDRObject());
   const payment2 = new types.PathPaymentStrictSendOp({
     sendAsset,
     sendAmount,
     destination,
     destAsset,
     destMin,
-    path: path11
+    path: path12
   });
   const opAttributes = {
     sourceAccount: null,
@@ -64754,9 +64887,9 @@ var Operation = class {
         result.destAsset = Asset.fromOperation(attrs.destAsset());
         result.destAmount = fromXDRAmount(attrs.destAmount());
         result.path = [];
-        const path11 = attrs.path();
-        Object.keys(path11).forEach((pathKey) => {
-          result.path.push(Asset.fromOperation(path11[pathKey]));
+        const path12 = attrs.path();
+        Object.keys(path12).forEach((pathKey) => {
+          result.path.push(Asset.fromOperation(path12[pathKey]));
         });
         break;
       }
@@ -64768,9 +64901,9 @@ var Operation = class {
         result.destAsset = Asset.fromOperation(attrs.destAsset());
         result.destMin = fromXDRAmount(attrs.destMin());
         result.path = [];
-        const path11 = attrs.path();
-        Object.keys(path11).forEach((pathKey) => {
-          result.path.push(Asset.fromOperation(path11[pathKey]));
+        const path12 = attrs.path();
+        Object.keys(path12).forEach((pathKey) => {
+          result.path.push(Asset.fromOperation(path12[pathKey]));
         });
         break;
       }
@@ -70758,6 +70891,16 @@ function planSetupOrder(fixtureId, contracts) {
       return dependency;
     });
     dependencies.set(contract, resolved);
+    (contract.setup_invocations ?? []).forEach((setup, setupIndex) => {
+      const setupLabel = setup.id ? `id:${setup.id}` : `setup[${setupIndex}]`;
+      setup.args.forEach((arg, index) => {
+        if (!("binding" in arg)) return;
+        if (!seen.has(arg.binding.contract))
+          fail(
+            `${contract.logical_id} / ${setupLabel} (${setup.function_name}) argument ${index} binds "${arg.binding.contract}", which is not a declared dependency of this contract`
+          );
+      });
+    });
     for (const invocation of contract.invocations) {
       invocation.args.forEach((arg, index) => {
         if (!("binding" in arg)) return;
@@ -70871,6 +71014,27 @@ function resolveBinding(binding, declaredType, result) {
 
 // src/measurement.ts
 var DEFAULT_RPC_URL = "http://localhost:8000/rpc";
+var DEFAULT_DEPLOYMENT_TIMEOUT_SECONDS = 30;
+var MIN_DEPLOYMENT_TIMEOUT_SECONDS = 1;
+var MAX_DEPLOYMENT_TIMEOUT_SECONDS = 600;
+function parseDeploymentTimeoutSeconds(raw) {
+  if (!raw) return DEFAULT_DEPLOYMENT_TIMEOUT_SECONDS;
+  if (!/^\d+$/.test(raw)) {
+    throw new Error(
+      `deployment-timeout-seconds must be an integer between ${MIN_DEPLOYMENT_TIMEOUT_SECONDS} and ${MAX_DEPLOYMENT_TIMEOUT_SECONDS} seconds`
+    );
+  }
+  const seconds = Number(raw);
+  validateDeploymentTimeoutSeconds(seconds);
+  return seconds;
+}
+function validateDeploymentTimeoutSeconds(seconds) {
+  if (!Number.isSafeInteger(seconds) || seconds < MIN_DEPLOYMENT_TIMEOUT_SECONDS || seconds > MAX_DEPLOYMENT_TIMEOUT_SECONDS) {
+    throw new Error(
+      `deployment-timeout-seconds must be an integer between ${MIN_DEPLOYMENT_TIMEOUT_SECONDS} and ${MAX_DEPLOYMENT_TIMEOUT_SECONDS} seconds`
+    );
+  }
+}
 function metricsFromSimulation(output2, limits) {
   validateFootprintKeys(
     output2.read_only_keys,
@@ -70981,6 +71145,8 @@ function toScVal(arg) {
     case "i32":
       return types.ScVal.scvI32(val);
     case "bool":
+      if (typeof val !== "boolean")
+        throw new Error("Invalid value for bool: must be true or false");
       return types.ScVal.scvBool(val);
     case "u64":
     case "i64":
@@ -71077,59 +71243,96 @@ async function getOrInitAccount(keyFile, rpcUrl, signal) {
   await ensureAccountReady(rpcUrl, keypair.publicKey(), signal);
   return keypair;
 }
-async function waitForTransaction(server, txHash, signal) {
-  for (let i = 0; i < 30; i++) {
+var TRANSACTION_POLL_INTERVAL_MS = 1e3;
+async function getTransactionBeforeDeadline(server, txHash, timeoutMs, signal) {
+  let timeout;
+  let onAbort;
+  const timeoutPromise = new Promise((resolve9) => {
+    timeout = setTimeout(() => resolve9({ kind: "timeout" }), timeoutMs);
+  });
+  const abortedPromise = signal ? new Promise((resolve9) => {
+    onAbort = () => resolve9({ kind: "aborted" });
+    if (signal.aborted) onAbort();
+    else signal.addEventListener("abort", onAbort, { once: true });
+  }) : new Promise(() => {
+  });
+  try {
+    const requestPromise = server.getTransaction(txHash).then(
+      (response) => ({ kind: "response", response }),
+      (error63) => ({ kind: "error", error: error63 })
+    );
+    const outcome = await Promise.race([
+      requestPromise,
+      timeoutPromise,
+      abortedPromise
+    ]);
+    if (outcome.kind === "timeout") return void 0;
+    if (outcome.kind === "aborted") {
+      throw signal?.reason || new Error("Transaction confirmation cancelled");
+    }
+    if (outcome.kind === "error") throw outcome.error;
+    return outcome.response;
+  } finally {
+    if (timeout) clearTimeout(timeout);
+    if (onAbort) signal?.removeEventListener("abort", onAbort);
+  }
+}
+function waitForTransactionPoll(milliseconds, signal) {
+  return new Promise((resolve9, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason || new Error("Transaction confirmation cancelled"));
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve9();
+    }, milliseconds);
+    const onAbort = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+      reject(signal?.reason || new Error("Transaction confirmation cancelled"));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+async function waitForTransaction(server, txHash, phase, timeoutSeconds, signal) {
+  const startedAt = Date.now();
+  const deadline = startedAt + timeoutSeconds * 1e3;
+  while (Date.now() < deadline) {
     if (signal?.aborted) {
       throw signal.reason || new Error("Transaction confirmation cancelled");
     }
-    const tx = await server.getTransaction(txHash);
+    const remaining = deadline - Date.now();
+    const tx = await getTransactionBeforeDeadline(
+      server,
+      txHash,
+      remaining,
+      signal
+    );
+    if (!tx) break;
+    if (Date.now() >= deadline) break;
     if (tx.status !== "NOT_FOUND") {
       return tx;
     }
-    await new Promise((resolve9, reject) => {
-      const timer = setTimeout(resolve9, 1e3);
-      if (signal) {
-        const onAbort = () => {
-          clearTimeout(timer);
-          reject(
-            signal.reason || new Error("Transaction confirmation cancelled")
-          );
-        };
-        if (signal.aborted) {
-          clearTimeout(timer);
-          return reject(
-            signal.reason || new Error("Transaction confirmation cancelled")
-          );
-        }
-        signal.addEventListener("abort", onAbort, { once: true });
-      }
-    });
+    const pollDelay = Math.min(
+      TRANSACTION_POLL_INTERVAL_MS,
+      deadline - Date.now()
+    );
+    if (pollDelay > 0) await waitForTransactionPoll(pollDelay, signal);
   }
-  throw new Error(`Transaction ${txHash} not found after 30 seconds`);
+  const elapsedSeconds = ((Date.now() - startedAt) / 1e3).toFixed(1);
+  throw new Error(
+    `Transaction confirmation deadline expired during ${phase} (hash=${txHash}, elapsed=${elapsedSeconds}s, timeout=${timeoutSeconds}s)`
+  );
 }
 var TX_HASH_PATTERN = /^[0-9a-f]{64}$/i;
 function isTransactionHash(value) {
   return typeof value === "string" && TX_HASH_PATTERN.test(value);
 }
-function safeEndpoint(rpcUrl) {
-  try {
-    const url2 = new URL(rpcUrl);
-    url2.username = "";
-    url2.password = "";
-    url2.search = "";
-    url2.hash = "";
-    return url2.toString();
-  } catch {
-    return "[invalid endpoint]";
-  }
-}
-function scrubEndpoint(message, rpcUrl) {
-  return message.split(rpcUrl).join(safeEndpoint(rpcUrl)).replace(/([a-z][a-z0-9+.-]*:\/\/)[^@\s/]+@/gi, "$1").replace(/([?&][^=&\s]+)=([^&\s]*)/g, "$1=REDACTED");
-}
 function hashLabel(hash3) {
   return isTransactionHash(hash3) ? hash3 : "none";
 }
-async function submitAndConfirm(server, prepared, phase, rpcUrl, signal) {
+async function submitAndConfirm(server, prepared, phase, rpcUrl, timeoutSeconds, signal) {
   if (signal?.aborted) {
     throw signal.reason || new Error(`${phase} cancelled`);
   }
@@ -71141,7 +71344,7 @@ async function submitAndConfirm(server, prepared, phase, rpcUrl, signal) {
       throw signal.reason || new Error(`${phase} cancelled`);
     }
     throw new Error(
-      `${phase} submission failed at ${safeEndpoint(rpcUrl)}: ${scrubEndpoint(String(err?.message ?? err), rpcUrl)}`
+      `${phase} submission failed at ${sanitizeEndpoint(rpcUrl)}: ${redactEndpointSecrets(String(err?.message ?? err), rpcUrl)}`
     );
   }
   const status = submission?.status;
@@ -71165,7 +71368,13 @@ async function submitAndConfirm(server, prepared, phase, rpcUrl, signal) {
       `${phase} submission returned an invalid response (status=${status}): missing or invalid transaction hash`
     );
   }
-  const confirmed = await waitForTransaction(server, submission.hash, signal);
+  const confirmed = await waitForTransaction(
+    server,
+    submission.hash,
+    phase,
+    timeoutSeconds,
+    signal
+  );
   if (confirmed.status !== rpc_exports.Api.GetTransactionStatus.SUCCESS) {
     throw new Error(
       `${phase} transaction ${submission.hash} did not succeed (status=${confirmed.status})`
@@ -71303,11 +71512,18 @@ async function probeContractCode(server, wasmHash, contractId) {
 }
 async function ensureContractDeployed(options) {
   const { server, deployer, deployerAddress, wasmBytes, wasmHash, salt } = options;
+  const deploymentTimeoutSeconds = options.deploymentTimeoutSeconds ?? DEFAULT_DEPLOYMENT_TIMEOUT_SECONDS;
+  validateDeploymentTimeoutSeconds(deploymentTimeoutSeconds);
   if (options.minTtlLedgers !== void 0) {
     assertValidMinTtl(options.minTtlLedgers);
   }
   const probe = await probeContractInstance(server, options.contractId);
   if (probe.deployed) {
+    if (options.requireFreshDeployment) {
+      throw new Error(
+        `Contract ${options.contractId} is already deployed on the network; refusing to run setup invocations against pre-existing state`
+      );
+    }
     const minTtlLedgers = options.minTtlLedgers ?? DEFAULT_MIN_CONTRACT_TTL_LEDGERS;
     assertReusableTtl({
       label: "instance",
@@ -71350,6 +71566,7 @@ async function ensureContractDeployed(options) {
     preparedUpload,
     "WASM upload",
     options.rpcUrl,
+    deploymentTimeoutSeconds,
     options.signal
   );
   console.log(`WASM installed. Deploying contract instance...`);
@@ -71371,13 +71588,185 @@ async function ensureContractDeployed(options) {
     preparedCreate,
     "contract creation",
     options.rpcUrl,
+    deploymentTimeoutSeconds,
     options.signal
   );
+  const result = created.returnValue;
+  const observedAddress = result instanceof types.ScVal && result.switch().name === "scvAddress" ? Address.fromScVal(result).toString() : void 0;
+  if (!result || observedAddress !== options.contractId) {
+    throw new Error(
+      `Contract creation receipt address mismatch (expected=${options.contractId}, observed=${observedAddress ?? "no address"})`
+    );
+  }
   console.log(`Deployed at ${options.contractId}`);
   return {
     source: "created",
-    return_xdr: created.returnValue?.toXDR("base64")
+    return_xdr: result.toXDR("base64")
   };
+}
+function assertSupportedSetupAuthorization(prepared, phase) {
+  const operations = prepared.operations;
+  if (!Array.isArray(operations)) return;
+  for (const op of operations) {
+    if (!op || typeof op !== "object" || op.type !== "invokeHostFunction") {
+      continue;
+    }
+    const authEntries = op.auth;
+    if (!Array.isArray(authEntries)) continue;
+    for (const entry of authEntries) {
+      const credSwitch = typeof entry?.credentials === "function" ? entry.credentials()?.switch?.()?.name : void 0;
+      if (credSwitch !== void 0 && credSwitch !== "sorobanCredentialsSourceAccount") {
+        throw new Error(
+          `${phase} requires unsupported authorization (${credSwitch}); standalone committed setup supports only deployer source-account authorization`
+        );
+      }
+    }
+  }
+}
+async function submitSetupAndConfirmWithHash(server, prepared, phase, rpcUrl, timeoutSeconds, signal) {
+  if (signal?.aborted) {
+    throw signal.reason || new Error(`${phase} cancelled`);
+  }
+  let submission;
+  try {
+    submission = await server.sendTransaction(prepared);
+  } catch (err) {
+    if (signal?.aborted) {
+      throw signal.reason || new Error(`${phase} cancelled`);
+    }
+    throw new Error(
+      `${phase} submission failed at ${sanitizeEndpoint(rpcUrl)}: ${redactEndpointSecrets(String(err?.message ?? err), rpcUrl)}`
+    );
+  }
+  const status = submission?.status;
+  if (status === "ERROR") {
+    throw new Error(
+      `${phase} submission was rejected (status=ERROR, hash=${hashLabel(submission?.hash)})`
+    );
+  }
+  if (status === "TRY_AGAIN_LATER") {
+    throw new Error(
+      `${phase} submission was temporarily rejected (status=TRY_AGAIN_LATER, hash=${hashLabel(submission?.hash)})`
+    );
+  }
+  if (status !== "PENDING" && status !== "DUPLICATE") {
+    throw new Error(
+      `${phase} submission returned an invalid response: unrecognized status "${String(submission?.status)}"`
+    );
+  }
+  if (!isTransactionHash(submission.hash)) {
+    throw new Error(
+      `${phase} submission returned an invalid response (status=${status}): missing or invalid transaction hash`
+    );
+  }
+  const confirmed = await waitForTransaction(
+    server,
+    submission.hash,
+    phase,
+    timeoutSeconds,
+    signal
+  );
+  if (confirmed.status !== rpc_exports.Api.GetTransactionStatus.SUCCESS) {
+    throw new Error(
+      `${phase} transaction ${submission.hash} did not succeed (status=${confirmed.status})`
+    );
+  }
+  return {
+    confirmed,
+    txHash: submission.hash
+  };
+}
+async function commitSetupInvocations(options) {
+  const {
+    server,
+    deployer,
+    contractId,
+    logicalId,
+    setupInvocations,
+    setupResults,
+    rpcUrl,
+    deploymentTimeoutSeconds = DEFAULT_DEPLOYMENT_TIMEOUT_SECONDS,
+    signal
+  } = options;
+  validateDeploymentTimeoutSeconds(deploymentTimeoutSeconds);
+  const receipts = [];
+  for (let i = 0; i < setupInvocations.length; i++) {
+    const setupCall = setupInvocations[i];
+    const stepLabel = setupCall.id ? `${setupCall.id} (${setupCall.function_name})` : `#${i + 1} (${setupCall.function_name})`;
+    const phase = `setup invocation ${stepLabel} on ${logicalId}`;
+    if (signal?.aborted) {
+      throw signal.reason || new Error(`${phase} cancelled`);
+    }
+    const argsSc = setupCall.args.map((arg) => {
+      if (!("binding" in arg)) return toScVal(arg);
+      if (!setupResults) {
+        throw new Error(
+          `Setup bindings are not available in this setup path: ${setupCall.function_name} binds "${arg.binding.contract}"`
+        );
+      }
+      return resolveBinding(
+        arg.binding,
+        arg.type.toLowerCase(),
+        setupResults.get(arg.binding.contract)
+      );
+    });
+    let account;
+    try {
+      account = await server.getAccount(deployer.publicKey());
+    } catch (err) {
+      if (signal?.aborted) {
+        throw signal.reason || new Error(`${phase} cancelled`);
+      }
+      throw new Error(
+        `${phase} failed to load deployer account at ${sanitizeEndpoint(rpcUrl)}: ${redactEndpointSecrets(String(err?.message ?? err), rpcUrl)}`
+      );
+    }
+    const setupTx = new TransactionBuilder(account, {
+      fee: "1000000",
+      networkPassphrase: SUPPORTED_NETWORK_PASSPHRASE
+    }).addOperation(
+      Operation.invokeContractFunction({
+        contract: contractId,
+        function: setupCall.function_name,
+        args: argsSc
+      })
+    ).setTimeout(30).build();
+    let prepared;
+    try {
+      prepared = await server.prepareTransaction(setupTx);
+    } catch (err) {
+      if (signal?.aborted) {
+        throw signal.reason || new Error(`${phase} cancelled`);
+      }
+      throw new Error(
+        `${phase} preparation failed at ${sanitizeEndpoint(rpcUrl)}: ${redactEndpointSecrets(String(err?.message ?? err), rpcUrl)}`
+      );
+    }
+    assertSupportedSetupAuthorization(prepared, phase);
+    prepared.sign(deployer);
+    const { confirmed, txHash } = await submitSetupAndConfirmWithHash(
+      server,
+      prepared,
+      phase,
+      rpcUrl,
+      deploymentTimeoutSeconds,
+      signal
+    );
+    const returnXdr = confirmed.returnValue instanceof types.ScVal ? confirmed.returnValue.toXDR("base64") : void 0;
+    const ledger = typeof confirmed.ledger === "number" ? confirmed.ledger : void 0;
+    console.log(
+      `Committed ${phase} (tx=${txHash}${ledger !== void 0 ? `, ledger=${ledger}` : ""})`
+    );
+    receipts.push({
+      step: i,
+      ...setupCall.id !== void 0 ? { id: setupCall.id } : {},
+      function_name: setupCall.function_name,
+      tx_hash: txHash,
+      ...ledger !== void 0 ? { ledger } : {},
+      ...returnXdr !== void 0 ? { return_xdr: returnXdr } : {}
+    });
+  }
+  return receipts;
 }
 async function buildInvocationTransaction(options) {
   const { server, sourceAccount, contractId, invocation } = options;
@@ -71447,8 +71836,7 @@ function resolveWasmPath(fixturesDir, declaredWasmPath, options) {
     }
   }
   throw new Error(
-    `WASM not found: ${wasmPath}
-Build the contract before running measurements.`
+    `WASM file not found at path: ${wasmPath}. Did you run 'stellar contract build'? WASM not found`
   );
 }
 function validateWasmArtifact(fixturesDir, declaredWasmPath, options) {
@@ -71477,6 +71865,31 @@ function validateWasmArtifact(fixturesDir, declaredWasmPath, options) {
     fs5.closeSync(fd);
   }
   return { resolvedPath };
+}
+function preflightSetupArguments(fixtureId, contracts) {
+  const errors = [];
+  for (const contract of contracts) {
+    const contractLabel2 = contract.logical_id ?? (contract.id ? `id:${contract.id}` : `wasm:${contract.wasm_path}`);
+    (contract.setup_invocations ?? []).forEach((setup, setupIndex) => {
+      const stepLabel = setup.id ? `id:${setup.id}` : `setup[${setupIndex}]`;
+      setup.args.forEach((arg, argIndex) => {
+        if ("binding" in arg) return;
+        try {
+          toScVal(arg);
+        } catch (err) {
+          errors.push(
+            `[${fixtureId} / ${contractLabel2} / ${stepLabel} (${setup.function_name}) arg ${argIndex}] ${err instanceof Error ? err.message : String(err)}`
+          );
+        }
+      });
+    });
+  }
+  if (errors.length > 0) {
+    throw new Error(
+      `Preflight validation failed for configured setup invocations:
+${errors.join("\n")}`
+    );
+  }
 }
 function preflightContractArtifacts(fixturesDir, contracts, fixtureId, options) {
   const resolvedPaths = /* @__PURE__ */ new Map();
@@ -71518,6 +71931,9 @@ async function runMeasurement(fixturesPathOrOptions, gitCommit, sdkVersion, rpcU
   if (opts.signal?.aborted) {
     throw opts.signal.reason || new Error("Measurement cancelled by caller");
   }
+  if (opts.deploymentTimeoutSeconds !== void 0) {
+    validateDeploymentTimeoutSeconds(opts.deploymentTimeoutSeconds);
+  }
   if (opts.minTtlLedgers !== void 0) {
     assertValidMinTtl(opts.minTtlLedgers);
   }
@@ -71540,6 +71956,7 @@ async function measureWithKeyFile(opts, keyFile) {
     fixturesSpec.fixture_id,
     fixturesSpec.contracts
   );
+  preflightSetupArguments(fixturesSpec.fixture_id, fixturesSpec.contracts);
   const resolvedWasmPaths = preflightContractArtifacts(
     fixturesDir,
     fixturesSpec.contracts,
@@ -71571,7 +71988,9 @@ async function measureWithKeyFile(opts, keyFile) {
     const wasmSha256 = wasmHash.toString("hex");
     console.log(`WASM: ${wasmPath}`);
     console.log(`WASM SHA256: ${wasmSha256}`);
-    const salt = crypto3.createHash("sha256").update(wasmHash).digest();
+    const setupInvocations = contractSpec.setup_invocations ?? [];
+    const hasSetupInvocations = setupInvocations.length > 0;
+    const salt = hasSetupInvocations ? crypto3.randomBytes(32) : crypto3.createHash("sha256").update(wasmHash).digest();
     const contractId = calculateContractId(deployer.publicKey(), salt);
     console.log(`Contract ID: ${contractId}`);
     let receipt;
@@ -71585,9 +72004,24 @@ async function measureWithKeyFile(opts, keyFile) {
         salt,
         contractId,
         rpcUrl: effectiveRpcUrl,
+        deploymentTimeoutSeconds: opts.deploymentTimeoutSeconds,
         signal: opts.signal,
-        minTtlLedgers: opts.minTtlLedgers
+        minTtlLedgers: opts.minTtlLedgers,
+        requireFreshDeployment: hasSetupInvocations
       });
+      if (hasSetupInvocations) {
+        await commitSetupInvocations({
+          server,
+          deployer,
+          contractId,
+          logicalId: contractSpec.logical_id,
+          setupInvocations,
+          setupResults,
+          rpcUrl: effectiveRpcUrl,
+          deploymentTimeoutSeconds: opts.deploymentTimeoutSeconds,
+          signal: opts.signal
+        });
+      }
     } catch (err) {
       const aborted2 = dependentsOf(contractSpec, setupOrder);
       if (opts.signal?.aborted || aborted2.length === 0) throw err;
@@ -71664,62 +72098,69 @@ Setup of ${contractSpec.logical_id} failed; aborted dependents: ${aborted2.map((
 
 // src/threshold.ts
 var TOML = __toESM(require_toml());
+
+// src/percentage.ts
+var DECIMAL_PATTERN = /^(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/;
+var RULE_PATTERN = /^allow_(\d+(?:\.\d+)?)_percent_increase$/;
+var MAX_DECIMAL_SCALE = 4096;
+function parsePercentageLimit(value) {
+  let text;
+  if (typeof value === "number") {
+    if (!Number.isFinite(value) || value < 0) return null;
+    text = String(value);
+  } else if (typeof value === "string") {
+    const named = value.match(RULE_PATTERN);
+    if (!named) return null;
+    text = named[1];
+  } else {
+    return null;
+  }
+  const match = text.match(DECIMAL_PATTERN);
+  if (!match) return null;
+  const whole = match[1];
+  const fraction = match[2] ?? "";
+  const exponent = Number(match[3] ?? "0");
+  if (!Number.isSafeInteger(exponent) || fraction.length > MAX_DECIMAL_SCALE || Math.abs(exponent) > MAX_DECIMAL_SCALE)
+    return null;
+  const scale = fraction.length - exponent;
+  if (Math.abs(scale) > MAX_DECIMAL_SCALE) return null;
+  const digits = `${whole}${fraction}`.replace(/^0+(?=\d)/, "");
+  let numerator = BigInt(digits);
+  let denominator = 1n;
+  if (scale > 0) denominator = 10n ** BigInt(scale);
+  else if (scale < 0) numerator *= 10n ** BigInt(-scale);
+  return { numerator, denominator, text };
+}
+function percentageLimitText(value) {
+  return parsePercentageLimit(value)?.text ?? String(value);
+}
+function comparePercentageToLimit(delta, base, limit) {
+  const parsed = parsePercentageLimit(limit);
+  if (!parsed) throw new Error(`Invalid percentage limit: ${String(limit)}`);
+  if (!Number.isSafeInteger(delta))
+    throw new Error(
+      `Cannot evaluate percentage policy with unsafe delta ${delta}`
+    );
+  if (!Number.isSafeInteger(base) || base < 0)
+    throw new Error(
+      `Cannot evaluate percentage policy with unsafe baseline ${base}`
+    );
+  if (base === 0) return delta === 0 ? 0 : delta > 0 ? 1 : -1;
+  const left = BigInt(delta) * 100n * parsed.denominator;
+  const right = parsed.numerator * BigInt(base);
+  return left > right ? 1 : left < right ? -1 : 0;
+}
+
+// src/threshold.ts
 var crypto4 = __toESM(require("crypto"));
-var percentage = external_exports.number().finite().nonnegative();
-var ruleSchema = external_exports.union([
-  percentage,
-  external_exports.string().refine(
-    (value) => value === "ignore" || value === "strict_zero_tolerance" || parseAllowPct(value) !== null,
-    "Unsupported threshold rule"
-  )
-]);
-var metricRules = external_exports.object(
-  Object.fromEntries(METRIC_KEYS.map((key) => [key, ruleSchema.optional()]))
-).strict();
-var benchmarkSelectorSchema = external_exports.object({
-  fixture_id: external_exports.string().min(1).optional(),
-  logical_id: external_exports.string().min(1).optional(),
-  function_name: external_exports.string().min(1),
-  case_id: external_exports.string().min(1).optional()
-}).strict();
-var aggregateBudgetConfigSchema = external_exports.object({
-  description: external_exports.string().optional(),
-  members: external_exports.array(benchmarkSelectorSchema).min(1),
-  limits: external_exports.partialRecord(external_exports.enum(METRIC_KEYS), percentage).optional(),
-  thresholds: metricRules.optional()
-}).strict();
-var configSchema = external_exports.object({
-  limits: external_exports.object({
-    global: external_exports.partialRecord(external_exports.enum(METRIC_KEYS), percentage).optional(),
-    functions: external_exports.record(
-      external_exports.string().min(1),
-      external_exports.partialRecord(external_exports.enum(METRIC_KEYS), percentage)
-    ).optional(),
-    aggregates: external_exports.record(
-      external_exports.string().min(1),
-      external_exports.partialRecord(external_exports.enum(METRIC_KEYS), percentage)
-    ).optional()
-  }).strict().optional(),
-  thresholds: external_exports.object({
-    global: external_exports.object({
-      fail_on_any_regression: external_exports.boolean().optional(),
-      max_allowed_cpu_increase_pct: percentage.optional(),
-      max_allowed_memory_increase_pct: percentage.optional()
-    }).strict().optional(),
-    functions: external_exports.record(external_exports.string().min(1), metricRules).optional(),
-    aggregates: external_exports.record(external_exports.string().min(1), metricRules).optional()
-  }).strict().optional(),
-  aggregates: external_exports.record(external_exports.string().min(1), aggregateBudgetConfigSchema).optional()
-}).strict();
-function validateConfig(value) {
-  const parsed = configSchema.safeParse(value);
-  if (!parsed.success)
-    throw new Error(formatZodError(parsed.error, "weighin.toml"));
+function validateConfig(value, filename = "weighin.toml") {
+  const parsed = WeighinConfigSchema.safeParse(value);
+  if (!parsed.success) throw new Error(formatZodError(parsed.error, filename));
   return parsed.data;
 }
 function loadConfigContent(content, sourcePath) {
   try {
-    return validateConfig(TOML.parse(content));
+    return validateConfig(TOML.parse(content), sourcePath);
   } catch (error63) {
     if (error63 instanceof Error && error63.message.startsWith("Invalid WeighIn configuration"))
       throw error63;
@@ -71728,11 +72169,6 @@ function loadConfigContent(content, sourcePath) {
 }
 function policyContentSha256(content) {
   return crypto4.createHash("sha256").update(content, "utf8").digest("hex");
-}
-function parseAllowPct(rule) {
-  const m = rule.match(/^allow_(\d+(?:\.\d+)?)_percent_increase$/);
-  const value = m ? Number(m[1]) : NaN;
-  return Number.isFinite(value) ? value : null;
 }
 function evaluateRule(rule, diff, contractId, functionName) {
   const ruleStr = typeof rule === "number" ? `allow_${rule}_percent_increase` : rule;
@@ -71762,7 +72198,15 @@ function evaluateRule(rule, diff, contractId, functionName) {
   }
   const allowedPct = typeof rule === "number" ? rule : parseAllowPct(ruleStr);
   if (allowedPct !== null) {
-    if (diff.pct === null || diff.pct > allowedPct) {
+    let exceeded = diff.pct === null;
+    if (!exceeded) {
+      if (diff.delta === null || diff.base.consumed === null)
+        throw new Error(
+          `Cannot evaluate percentage rule ${ruleStr} for ${diff.key}: missing consumed value`
+        );
+      exceeded = comparePercentageToLimit(diff.delta, diff.base.consumed, rule) > 0;
+    }
+    if (exceeded) {
       const pctStr = diff.pct === null ? "Infinity" : diff.pct.toFixed(2);
       return {
         contract_id: contractId,
@@ -71771,7 +72215,7 @@ function evaluateRule(rule, diff, contractId, functionName) {
         delta: diff.delta,
         pct: diff.pct,
         rule: ruleStr,
-        message: `${diff.key} increased by ${pctStr}% (limit ${allowedPct}%)`
+        message: `${diff.key} increased by ${pctStr}% (limit ${percentageLimitText(rule)}%)`
       };
     }
     return null;
@@ -71791,6 +72235,7 @@ var GLOBAL_RULE_MAP = [
   }
 ];
 function enforceThresholds(diff, config3) {
+  validateThresholdDiff(diff);
   if (config3 !== null) config3 = validateConfig(config3);
   if (!config3?.thresholds && !config3?.limits && !config3?.aggregates) return [];
   const global2 = config3?.thresholds?.global ?? {};
@@ -71876,7 +72321,19 @@ function enforceThresholds(diff, config3) {
         }
         const allowedPct = typeof rule === "number" ? rule : parseAllowPct(ruleStr);
         if (allowedPct !== null) {
-          if (aggMetric.pct === null || aggMetric.pct > allowedPct) {
+          let exceeded = aggMetric.pct === null;
+          if (!exceeded) {
+            if (aggMetric.delta === null || aggMetric.base_consumed === null)
+              throw new Error(
+                `Cannot evaluate aggregate percentage rule ${ruleStr} for ${metricKey}: missing consumed value`
+              );
+            exceeded = comparePercentageToLimit(
+              aggMetric.delta,
+              aggMetric.base_consumed,
+              rule
+            ) > 0;
+          }
+          if (exceeded) {
             const pctStr = aggMetric.pct === null ? "Infinity" : aggMetric.pct.toFixed(2);
             violations.push({
               aggregate_id: name,
@@ -71885,7 +72342,7 @@ function enforceThresholds(diff, config3) {
               pct: aggMetric.pct,
               rule: ruleStr,
               rule_source: `aggregates.${name}.thresholds.${metricKey}`,
-              message: `${metricKey} increased by ${pctStr}% (limit ${allowedPct}%)`
+              message: `${metricKey} increased by ${pctStr}% (limit ${percentageLimitText(rule)}%)`
             });
           }
         }
@@ -71993,6 +72450,151 @@ function enforceThresholds(diff, config3) {
   }
   return violations;
 }
+function validateThresholdDiff(diff) {
+  const invalid = (path12, detail) => {
+    throw new Error(`Invalid DiffResult at ${path12}: ${detail}`);
+  };
+  if (!diff || typeof diff !== "object" || !Array.isArray(diff.contracts)) {
+    invalid("contracts", "expected an array");
+  }
+  const contractRegressions = [];
+  diff.contracts.forEach((contract, ci) => {
+    if (!contract || typeof contract !== "object" || !Array.isArray(contract.functions)) {
+      invalid(`contracts[${ci}].functions`, "expected an array");
+    }
+    const functionRegressions = [];
+    contract.functions.forEach((fn, fi) => {
+      if (!fn || typeof fn !== "object" || !Array.isArray(fn.metrics)) {
+        invalid(
+          `contracts[${ci}].functions[${fi}].metrics`,
+          "expected an array"
+        );
+      }
+      const byKey = /* @__PURE__ */ new Map();
+      fn.metrics.forEach((metric, mi) => {
+        const path12 = `contracts[${ci}].functions[${fi}].metrics[${mi}]`;
+        if (!metric || !METRIC_KEYS.includes(metric.key) || byKey.has(metric.key)) {
+          invalid(`${path12}.key`, "expected one unique supported metric key");
+        }
+        byKey.set(metric.key, metric);
+        for (const side of ["base", "head"]) {
+          const value = metric[side];
+          if (!value || !(value.consumed === null || typeof value.consumed === "number" && Number.isFinite(value.consumed) && value.consumed >= 0) || !(value.limit === null || typeof value.limit === "number" && Number.isFinite(value.limit) && value.limit >= 0)) {
+            invalid(
+              `${path12}.${side}`,
+              "consumed and limit must be finite nonnegative numbers or null"
+            );
+          }
+          if (value.availability !== void 0 && (value.availability !== "measured" && value.availability !== "unavailable" || value.availability === "measured" !== (value.consumed !== null))) {
+            invalid(
+              `${path12}.${side}.availability`,
+              "must agree with whether consumed is measured or unavailable"
+            );
+          }
+        }
+        const base = metric.base.consumed;
+        const head = metric.head.consumed;
+        const comparable = base !== null && head !== null;
+        const expectedDelta = comparable ? head - base : null;
+        const expectedPct = comparable && base !== 0 ? expectedDelta / base * 100 : null;
+        const expectedAvailability = comparable ? "comparable" : "unavailable";
+        const problems = [];
+        if (metric.availability !== expectedAvailability)
+          problems.push("availability");
+        if (metric.delta !== expectedDelta) problems.push("delta");
+        if (metric.pct !== expectedPct) problems.push("pct");
+        if (metric.regression !== (comparable && expectedDelta > 0))
+          problems.push("regression");
+        if (problems.length)
+          invalid(
+            path12,
+            `${problems.join(", ")} contradict base/head consumed values`
+          );
+        if (!comparable && typeof metric.reason !== "string") {
+          invalid(`${path12}.reason`, "unavailable metrics require a reason");
+        }
+      });
+      if (byKey.size !== METRIC_KEYS.length || METRIC_KEYS.some((key) => !byKey.has(key))) {
+        invalid(
+          `contracts[${ci}].functions[${fi}].metrics`,
+          "all supported metrics are required exactly once"
+        );
+      }
+      const hasRegression3 = fn.metrics.some((metric) => metric.regression);
+      if (fn.hasRegression !== hasRegression3) {
+        invalid(
+          `contracts[${ci}].functions[${fi}].hasRegression`,
+          "does not match metric regression flags"
+        );
+      }
+      functionRegressions.push(hasRegression3);
+    });
+    const hasRegression2 = functionRegressions.some(Boolean);
+    if (contract.hasRegression !== hasRegression2) {
+      invalid(
+        `contracts[${ci}].hasRegression`,
+        "does not match function regression flags"
+      );
+    }
+    contractRegressions.push(hasRegression2);
+  });
+  if (diff.aggregates !== void 0 && !Array.isArray(diff.aggregates)) {
+    invalid("aggregates", "expected an array when present");
+  }
+  const aggregateRegressions = (diff.aggregates ?? []).map((aggregate, ai) => {
+    const aggregatePath = `aggregates[${ai}]`;
+    if (!aggregate || typeof aggregate !== "object" || !Array.isArray(aggregate.metrics)) {
+      invalid(`${aggregatePath}.metrics`, "expected an array");
+    }
+    const byKey = /* @__PURE__ */ new Map();
+    aggregate.metrics.forEach((metric, mi) => {
+      const path12 = `${aggregatePath}.metrics[${mi}]`;
+      if (!metric || !METRIC_KEYS.includes(metric.key) || byKey.has(metric.key)) {
+        invalid(`${path12}.key`, "expected one unique supported metric key");
+      }
+      byKey.set(metric.key, metric);
+      const base = metric.base_consumed;
+      const head = metric.head_consumed;
+      const comparable = base !== null && head !== null;
+      if (!(base === null || Number.isFinite(base) && base >= 0) || !(head === null || Number.isFinite(head) && head >= 0)) {
+        invalid(
+          path12,
+          "base/head consumed values must be finite nonnegative numbers or null"
+        );
+      }
+      const expectedDelta = comparable ? head - base : null;
+      const expectedPct = comparable ? base === 0 ? expectedDelta > 0 ? null : 0 : expectedDelta / base * 100 : null;
+      const expectedAvailability = comparable ? "comparable" : "unavailable";
+      if (metric.availability !== expectedAvailability || metric.delta !== expectedDelta || metric.pct !== expectedPct || metric.regression !== (comparable && expectedDelta > 0)) {
+        invalid(
+          path12,
+          "availability, delta, pct, or regression contradict aggregate base/head values"
+        );
+      }
+      if (!comparable && typeof metric.reason !== "string") {
+        invalid(`${path12}.reason`, "unavailable metrics require a reason");
+      }
+    });
+    if (byKey.size !== METRIC_KEYS.length || METRIC_KEYS.some((key) => !byKey.has(key))) {
+      invalid(
+        `${aggregatePath}.metrics`,
+        "all supported metrics are required exactly once"
+      );
+    }
+    const hasRegression2 = aggregate.metrics.some((metric) => metric.regression);
+    if (aggregate.hasRegression !== hasRegression2) {
+      invalid(
+        `${aggregatePath}.hasRegression`,
+        "does not match metric regression flags"
+      );
+    }
+    return hasRegression2;
+  });
+  const hasRegression = contractRegressions.some(Boolean) || aggregateRegressions.some(Boolean);
+  if (diff.hasRegression !== hasRegression) {
+    invalid("hasRegression", "does not match nested regression flags");
+  }
+}
 function resolveEffectivePolicy(diff, config3, origin) {
   if (!config3) {
     return {
@@ -72005,7 +72607,48 @@ function resolveEffectivePolicy(diff, config3, origin) {
   const perFunction = config3.thresholds?.functions ?? {};
   const globalLimits = config3.limits?.global ?? {};
   const functionLimits = config3.limits?.functions ?? {};
-  const hasRules = Boolean(global2.fail_on_any_regression) || GLOBAL_RULE_MAP.some(({ field }) => global2[field] !== void 0) || Object.keys(perFunction).length > 0 || Object.keys(globalLimits).length > 0 || Object.keys(functionLimits).length > 0;
+  const aggregateLimits = config3.limits?.aggregates ?? {};
+  const aggregateThresholds = config3.thresholds?.aggregates ?? {};
+  const aggregateNames = [
+    .../* @__PURE__ */ new Set([
+      ...Object.keys(config3.aggregates ?? {}),
+      ...Object.keys(aggregateLimits),
+      ...Object.keys(aggregateThresholds)
+    ])
+  ].sort();
+  const aggregateRules = [];
+  for (const name of aggregateNames) {
+    const aggregateConfig = config3.aggregates?.[name];
+    const limits = {
+      ...aggregateConfig?.limits,
+      ...aggregateLimits[name]
+    };
+    const thresholds = {
+      ...aggregateConfig?.thresholds,
+      ...aggregateThresholds[name]
+    };
+    for (const metric of METRIC_KEYS) {
+      const limit = limits[metric];
+      if (limit !== void 0) {
+        aggregateRules.push({
+          target: `aggregate:${name}`,
+          metric,
+          rule: `absolute_limit(${limit})`,
+          source: "aggregate"
+        });
+      }
+      const threshold = thresholds[metric];
+      if (threshold !== void 0) {
+        aggregateRules.push({
+          target: `aggregate:${name}`,
+          metric,
+          rule: threshold,
+          source: threshold === "ignore" ? "ignore" : "aggregate"
+        });
+      }
+    }
+  }
+  const hasRules = Boolean(global2.fail_on_any_regression) || GLOBAL_RULE_MAP.some(({ field }) => global2[field] !== void 0) || Object.keys(perFunction).length > 0 || Object.keys(globalLimits).length > 0 || Object.keys(functionLimits).length > 0 || aggregateRules.length > 0;
   if (!hasRules) {
     return {
       status: "empty",
@@ -72049,6 +72692,7 @@ function resolveEffectivePolicy(diff, config3, origin) {
       });
     }
   }
+  rules.push(...aggregateRules);
   for (const contract of diff.contracts) {
     for (const fn of contract.functions) {
       const fnLimits = functionLimits[fn.function_name];
@@ -72093,6 +72737,8 @@ function resolveEffectivePolicy(diff, config3, origin) {
 
 // src/comment.ts
 var COMMENT_MARKER = "<!-- weighin-report -->";
+var MAX_COMMENT_LENGTH = 6e4;
+var TRUNCATION_NOTICE = "\n\n> \u26A0\uFE0F **Report truncated** to fit within GitHub's 65,536-character comment limit. The full report is available in the workflow artifacts.";
 async function findReportComment(octokit, owner, repo, issueNumber, marker = COMMENT_MARKER, expectedAuthorId) {
   for await (const response of octokit.paginate.iterator(
     octokit.rest.issues.listComments,
@@ -72235,18 +72881,51 @@ function fmt(n) {
   return n.toLocaleString("en-US");
 }
 function fmtDelta(delta) {
-  if (delta === 0) return "\xB10";
+  if (delta === 0 || Object.is(delta, -0)) return "\xB10";
   return delta > 0 ? `+${fmt(delta)}` : fmt(delta);
 }
 function fmtPct(pct) {
   if (pct === null) return "\u2014 (BASE 0)";
-  if (pct === 0) return "\u2014";
-  return pct > 0 ? `+${pct.toFixed(1)}%` : `${pct.toFixed(1)}%`;
+  if (pct === 0 || Object.is(pct, -0)) return "\u2014";
+  const formatted = pct.toFixed(1);
+  if (formatted === "0.0" || formatted === "-0.0") return "\u2014";
+  return pct > 0 ? `+${formatted}%` : `${formatted}%`;
 }
 function trend(delta) {
   if (delta > 0) return "\u{1F534}";
   if (delta < 0) return "\u{1F7E2}";
   return "\u26AA";
+}
+function normalizeSingleLine(value) {
+  return value.replace(/\r\n|[\r\n\u2028\u2029]/g, " ");
+}
+function escapeHtmlDelimiters(value) {
+  return value.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function formatMarkdownText(value) {
+  return escapeHtmlDelimiters(normalizeSingleLine(value)).replace(/`/g, "\\`");
+}
+function formatTableText(value) {
+  return formatMarkdownText(value).replace(/\|/g, "\\|");
+}
+function formatInlineCode(value) {
+  const sanitized = escapeHtmlDelimiters(normalizeSingleLine(value));
+  const matches = sanitized.match(/`+/g);
+  const maxRun = matches ? Math.max(...matches.map((m) => m.length)) : 0;
+  const fence = "`".repeat(maxRun + 1);
+  const needsPadding = sanitized.startsWith("`") || sanitized.endsWith("`") || sanitized.startsWith(" ") && sanitized.endsWith(" ") && sanitized.trim().length > 0;
+  return needsPadding ? `${fence} ${sanitized} ${fence}` : `${fence}${sanitized}${fence}`;
+}
+function formatTableInlineCode(value) {
+  const sanitized = escapeHtmlDelimiters(normalizeSingleLine(value)).replace(
+    /\|/g,
+    "\\|"
+  );
+  const matches = sanitized.match(/`+/g);
+  const maxRun = matches ? Math.max(...matches.map((m) => m.length)) : 0;
+  const fence = "`".repeat(maxRun + 1);
+  const needsPadding = sanitized.startsWith("`") || sanitized.endsWith("`") || sanitized.startsWith(" ") && sanitized.endsWith(" ") && sanitized.trim().length > 0;
+  return needsPadding ? `${fence} ${sanitized} ${fence}` : `${fence}${sanitized}${fence}`;
 }
 function benchmarkLabel(fn) {
   return fn.case_id === void 0 ? fn.function_name : `${fn.function_name} / ${fn.case_id}`;
@@ -72268,32 +72947,34 @@ function renderFunctionTable(fn) {
   const provenanceDetails = [];
   if (fn.head_provenance) {
     provenanceDetails.push(
-      `Snapshot ledgers: BASE ${fn.base_provenance?.ledger ?? "Unavailable"} \u2192 HEAD ${fn.head_provenance.ledger}.`,
-      `Compute config SHA256: BASE \`${fn.base_provenance?.compute_config_sha256 ?? "Unavailable"}\` \u2192 HEAD \`${fn.head_provenance.compute_config_sha256}\`.`,
-      `Full config SHA256: BASE \`${fn.base_provenance?.config_sha256 ?? "Unavailable"}\` \u2192 HEAD \`${fn.head_provenance.config_sha256}\`.`,
-      `Resource limits SHA256: BASE \`${fn.base_provenance?.resource_limits_sha256 ?? "Unavailable"}\` \u2192 HEAD \`${fn.head_provenance.resource_limits_sha256 ?? "Unavailable"}\`.`,
-      `Helper SHA256: BASE \`${fn.base_provenance?.helper_sha256 ?? "Unavailable"}\` \u2192 HEAD \`${fn.head_provenance.helper_sha256}\`.`
+      `Snapshot ledgers: BASE ${formatMarkdownText(String(fn.base_provenance?.ledger ?? "Unavailable"))} \u2192 HEAD ${formatMarkdownText(String(fn.head_provenance.ledger))}.`,
+      `Compute config SHA256: BASE ${formatInlineCode(fn.base_provenance?.compute_config_sha256 ?? "Unavailable")} \u2192 HEAD ${formatInlineCode(fn.head_provenance.compute_config_sha256)}.`,
+      `Full config SHA256: BASE ${formatInlineCode(fn.base_provenance?.config_sha256 ?? "Unavailable")} \u2192 HEAD ${formatInlineCode(fn.head_provenance.config_sha256)}.`,
+      `Resource limits SHA256: BASE ${formatInlineCode(fn.base_provenance?.resource_limits_sha256 ?? "Unavailable")} \u2192 HEAD ${formatInlineCode(fn.head_provenance.resource_limits_sha256 ?? "Unavailable")}.`,
+      `Helper SHA256: BASE ${formatInlineCode(fn.base_provenance?.helper_sha256 ?? "Unavailable")} \u2192 HEAD ${formatInlineCode(fn.head_provenance.helper_sha256)}.`
     );
   }
   provenanceDetails.push(
     ...fn.metrics.filter(
       (m) => m.head.source || m.head.limit_source || m.head.limit_reason
     ).map(
-      (m) => `- **${METRIC_LABELS[m.key]}** source: ${m.head.source ? `\`${m.head.source}\`` : "Unavailable"}; limit: ${m.head.limit_source ? `\`${m.head.limit_source}\`` : m.head.limit_reason ?? "Unavailable"}.`
+      (m) => `- **${METRIC_LABELS[m.key]}** source: ${m.head.source ? formatInlineCode(m.head.source) : "Unavailable"}; limit: ${m.head.limit_source ? formatInlineCode(m.head.limit_source) : m.head.limit_reason ? formatMarkdownText(m.head.limit_reason) : "Unavailable"}.`
     )
   );
   return [
-    `#### \`${benchmarkLabel(fn)}\``,
+    `#### ${formatInlineCode(benchmarkLabel(fn))}`,
     "",
     ...fn.head_provenance ? [
-      `Compute source: ${fn.head_provenance.source} ${fn.head_provenance.source_version}; protocol ${fn.head_provenance.protocol}.`,
+      `Compute source: ${formatMarkdownText(fn.head_provenance.source)} ${formatMarkdownText(fn.head_provenance.source_version)}; protocol ${formatMarkdownText(String(fn.head_provenance.protocol))}.`,
       ""
     ] : [],
     "| | Metric | Base | Head | Delta | Change | Limit |",
     "|---|---|---|---|---|---|---|",
     ...rows,
     "",
-    ...fn.metrics.filter((m) => m.availability === "unavailable").map((m) => `- **${metricLabel(m)} unavailable**: ${m.reason}`),
+    ...fn.metrics.filter((m) => m.availability === "unavailable").map(
+      (m) => `- **${metricLabel(m)} unavailable**: ${formatMarkdownText(m.reason ?? "")}`
+    ),
     ...provenanceDetails.length > 0 ? [
       "",
       "<details><summary>Snapshot and metric provenance</summary>",
@@ -72339,12 +73020,12 @@ function renderComment(diff, violations, baseRef, headSha, policyOrigin) {
       lines.push("");
     } else if (effectivePolicy.status === "empty") {
       lines.push(
-        `Policy status: **loaded-empty** from **${effectivePolicy.mode ?? "head"}** \`${effectivePolicy.path ?? "weighin.toml"}\` at \`${effectivePolicy.revision ?? "unknown"}\`; content SHA256 \`${effectivePolicy.content_sha256 ?? ""}\` (no threshold rules configured; report-only mode).`
+        `Policy status: **loaded-empty** from **${formatMarkdownText(effectivePolicy.mode ?? "head")}** ${formatInlineCode(effectivePolicy.path ?? "weighin.toml")} at ${formatInlineCode(effectivePolicy.revision ?? "unknown")}; content SHA256 ${formatInlineCode(effectivePolicy.content_sha256 ?? "")} (no threshold rules configured; report-only mode).`
       );
       lines.push("");
     } else {
       lines.push(
-        `Policy source: **${effectivePolicy.mode}** \`${effectivePolicy.path}\` at \`${effectivePolicy.revision}\`; content SHA256 \`${effectivePolicy.content_sha256}\`.`
+        `Policy source: **${formatMarkdownText(effectivePolicy.mode ?? "head")}** ${formatInlineCode(effectivePolicy.path ?? "weighin.toml")} at ${formatInlineCode(effectivePolicy.revision ?? "unknown")}; content SHA256 ${formatInlineCode(effectivePolicy.content_sha256 ?? "")}.`
       );
       lines.push("");
       if (effectivePolicy.rules.length > 0) {
@@ -72354,7 +73035,7 @@ function renderComment(diff, violations, baseRef, headSha, policyOrigin) {
         lines.push("| :--- | :--- | :--- | :--- |");
         for (const r of effectivePolicy.rules) {
           lines.push(
-            `| \`${r.target}\` | ${METRIC_LABELS[r.metric] ?? r.metric} | \`${r.rule}\` | ${r.source} |`
+            `| ${formatTableInlineCode(r.target)} | ${formatTableText(METRIC_LABELS[r.metric] ?? r.metric)} | ${formatTableInlineCode(String(r.rule))} | ${formatTableText(r.source)} |`
           );
         }
         lines.push("");
@@ -72364,12 +73045,12 @@ function renderComment(diff, violations, baseRef, headSha, policyOrigin) {
     }
   } else if (policyOrigin) {
     lines.push(
-      `Policy source: **${policyOrigin.mode}** \`${policyOrigin.path}\` at \`${policyOrigin.revision}\`; content SHA256 \`${policyOrigin.content_sha256}\`.`
+      `Policy source: **${formatMarkdownText(policyOrigin.mode ?? "")}** ${formatInlineCode(policyOrigin.path ?? "")} at ${formatInlineCode(policyOrigin.revision ?? "")}; content SHA256 ${formatInlineCode(policyOrigin.content_sha256 ?? "")}.`
     );
     lines.push("");
   }
   lines.push(
-    `${statusText} \u2014 comparing \`${baseRef}\` \u2192 \`${headSha.slice(0, 8)}\``
+    `${statusText} \u2014 comparing ${formatInlineCode(baseRef)} \u2192 ${formatInlineCode(headSha.slice(0, 8))}`
   );
   lines.push("");
   if (sortedViolations.length > 0) {
@@ -72378,14 +73059,14 @@ function renderComment(diff, violations, baseRef, headSha, policyOrigin) {
     for (const v of sortedViolations) {
       if (v.aggregate_id) {
         lines.push(
-          `- **\`Aggregate: ${v.aggregate_id}\` / ${METRIC_LABELS[v.metric]}**: ${v.message}`
+          `- **${formatInlineCode(`Aggregate: ${v.aggregate_id}`)} / ${METRIC_LABELS[v.metric]}**: ${formatMarkdownText(v.message)}`
         );
       } else {
         const measured = diff.contracts.find((c) => contractLabel(c) === contractLabel(v))?.functions.find(
           (fn) => fn.function_name === v.function_name && fn.case_id === v.case_id
         )?.metrics.find((m) => m.key === v.metric);
         lines.push(
-          `- **\`${contractLabel(v)} / ${benchmarkLabel(v)}\` / ${measured ? metricLabel(measured) : METRIC_LABELS[v.metric]}**: ${v.message}`
+          `- **${formatInlineCode(`${contractLabel(v)} / ${benchmarkLabel(v)}`)} / ${measured ? metricLabel(measured) : METRIC_LABELS[v.metric]}**: ${formatMarkdownText(v.message)}`
         );
       }
     }
@@ -72396,16 +73077,16 @@ function renderComment(diff, violations, baseRef, headSha, policyOrigin) {
     lines.push("");
     for (const agg of diff.aggregates) {
       lines.push(
-        `#### \`Aggregate: ${agg.name}\` (${agg.member_count} member${agg.member_count === 1 ? "" : "s"})`
+        `#### ${formatInlineCode(`Aggregate: ${agg.name}`)} (${agg.member_count} member${agg.member_count === 1 ? "" : "s"})`
       );
       lines.push("");
       if (agg.description) {
-        lines.push(`> ${agg.description}`);
+        lines.push(`> ${formatMarkdownText(agg.description)}`);
         lines.push("");
       }
       if (agg.provenance) {
         lines.push(
-          `Compute source: ${agg.provenance.source}; protocol ${agg.provenance.protocol_version}; network \`${agg.provenance.network_passphrase}\`.`
+          `Compute source: ${formatMarkdownText(agg.provenance.source)}; protocol ${formatMarkdownText(String(agg.provenance.protocol_version))}; network ${formatInlineCode(agg.provenance.network_passphrase)}.`
         );
         lines.push("");
       }
@@ -72420,7 +73101,7 @@ function renderComment(diff, violations, baseRef, headSha, policyOrigin) {
         const deltaStr = m.delta === null ? "Unavailable" : m.delta > 0 ? `+${m.delta.toLocaleString("en-US")}` : m.delta.toLocaleString("en-US");
         const pctStr = m.pct === null ? m.delta !== null && m.delta > 0 ? "+Infinity%" : "0.0%" : `${m.pct >= 0 ? "+" : ""}${m.pct.toFixed(1)}%`;
         lines.push(
-          `| ${status} | ${METRIC_LABELS[m.key]} | ${baseStr} | ${headStr} | ${deltaStr} | ${pctStr} | ${m.description} |`
+          `| ${status} | ${METRIC_LABELS[m.key]} | ${baseStr} | ${headStr} | ${deltaStr} | ${pctStr} | ${formatTableText(m.description)} |`
         );
       }
       lines.push("");
@@ -72429,7 +73110,9 @@ function renderComment(diff, violations, baseRef, headSha, policyOrigin) {
       );
       if (unavailableMetrics.length > 0) {
         for (const m of unavailableMetrics) {
-          lines.push(`- **${METRIC_LABELS[m.key]} unavailable**: ${m.reason}`);
+          lines.push(
+            `- **${METRIC_LABELS[m.key]} unavailable**: ${formatMarkdownText(m.reason ?? "")}`
+          );
         }
         lines.push("");
       }
@@ -72448,7 +73131,7 @@ function renderComment(diff, violations, baseRef, headSha, policyOrigin) {
         const memBase = memRow.base_consumed !== null ? memRow.base_consumed.toLocaleString("en-US") : "Unavailable";
         const memHead = memRow.head_consumed !== null ? memRow.head_consumed.toLocaleString("en-US") : "Unavailable";
         lines.push(
-          `| \`${memberName}\` | \`${cpuRow.function_name}\` | \`${cpuRow.case_id ?? "default"}\` | ${cpuBase} \u2192 ${cpuHead} | ${memBase} \u2192 ${memHead} |`
+          `| ${formatTableInlineCode(memberName)} | ${formatTableInlineCode(cpuRow.function_name)} | ${formatTableInlineCode(cpuRow.case_id ?? "default")} | ${cpuBase} \u2192 ${cpuHead} | ${memBase} \u2192 ${memHead} |`
         );
       }
       lines.push("");
@@ -72466,22 +73149,22 @@ function renderComment(diff, violations, baseRef, headSha, policyOrigin) {
   );
   if (sortedNewContracts.length > 0) {
     lines.push(
-      `> **New contracts** (no baseline): ${sortedNewContracts.map((c) => `\`${c}\``).join(", ")}`
+      `> **New contracts** (no baseline): ${sortedNewContracts.map((c) => formatInlineCode(c)).join(", ")}`
     );
     lines.push("");
   }
   if (sortedRemovedContracts.length > 0) {
     lines.push(
-      `> **Removed contracts**: ${sortedRemovedContracts.map((c) => `\`${c}\``).join(", ")}`
+      `> **Removed contracts**: ${sortedRemovedContracts.map((c) => formatInlineCode(c)).join(", ")}`
     );
     lines.push("");
   }
   const sortedContracts = [...diff.contracts].sort(compareContracts);
   for (const contract of sortedContracts) {
-    lines.push(`### Contract \`${contractLabel(contract)}\``);
+    lines.push(`### Contract ${formatInlineCode(contractLabel(contract))}`);
     lines.push("");
     lines.push(
-      `Runtime addresses: BASE \`${contract.base_contract_id}\` \u2192 HEAD \`${contract.head_contract_id}\``
+      `Runtime addresses: BASE ${formatInlineCode(contract.base_contract_id)} \u2192 HEAD ${formatInlineCode(contract.head_contract_id)}`
     );
     lines.push("");
     const sortedNewBenchmarks = [...contract.newBenchmarks].sort(
@@ -72492,20 +73175,36 @@ function renderComment(diff, violations, baseRef, headSha, policyOrigin) {
     );
     if (sortedNewBenchmarks.length > 0) {
       lines.push(
-        `> New benchmarks (no baseline): ${sortedNewBenchmarks.map((f) => `\`${benchmarkLabel(f)}\``).join(", ")}`
+        `> New benchmarks (no baseline): ${sortedNewBenchmarks.map((f) => formatInlineCode(benchmarkLabel(f))).join(", ")}`
       );
       lines.push("");
     }
     if (sortedRemovedBenchmarks.length > 0) {
       lines.push(
-        `> Removed benchmarks: ${sortedRemovedBenchmarks.map((f) => `\`${benchmarkLabel(f)}\``).join(", ")}`
+        `> Removed benchmarks: ${sortedRemovedBenchmarks.map((f) => formatInlineCode(benchmarkLabel(f))).join(", ")}`
       );
       lines.push("");
     }
     const sortedFunctions = [...contract.functions].sort(compareFunctions);
-    for (const fn of sortedFunctions) {
-      lines.push(renderFunctionTable(fn));
+    const visibleFunctionCount = 10;
+    if (sortedFunctions.length > visibleFunctionCount) {
+      for (const fn of sortedFunctions.slice(0, visibleFunctionCount)) {
+        lines.push(renderFunctionTable(fn));
+        lines.push("");
+      }
+      lines.push("<details><summary>Secondary metrics</summary>");
       lines.push("");
+      for (const fn of sortedFunctions.slice(visibleFunctionCount)) {
+        lines.push(renderFunctionTable(fn));
+        lines.push("");
+      }
+      lines.push("</details>");
+      lines.push("");
+    } else {
+      for (const fn of sortedFunctions) {
+        lines.push(renderFunctionTable(fn));
+        lines.push("");
+      }
     }
   }
   lines.push("---");
@@ -72528,7 +73227,23 @@ function renderComment(diff, violations, baseRef, headSha, policyOrigin) {
   lines.push("</details>");
   lines.push("");
   lines.push(COMMENT_MARKER);
-  return lines.join("\n");
+  const body = lines.join("\n");
+  if (body.length > MAX_COMMENT_LENGTH) {
+    const markerIndex = body.lastIndexOf(COMMENT_MARKER);
+    const availableLength = MAX_COMMENT_LENGTH - TRUNCATION_NOTICE.length - COMMENT_MARKER.length - 1;
+    let truncated;
+    if (markerIndex > 0 && markerIndex <= availableLength) {
+      truncated = body.slice(0, markerIndex);
+    } else {
+      truncated = body.slice(0, availableLength);
+      const lastNewline = truncated.lastIndexOf("\n");
+      if (lastNewline > 0) {
+        truncated = truncated.slice(0, lastNewline);
+      }
+    }
+    return truncated + "\n" + COMMENT_MARKER + TRUNCATION_NOTICE;
+  }
+  return body;
 }
 
 // src/build-selection.ts
@@ -73066,12 +73781,15 @@ async function buildForRevision(fixturesPath, worktreeRoot, rustToolchain, build
 }
 
 // src/report.ts
+var core3 = __toESM(require_core());
+var path9 = __toESM(require("path"));
+
+// src/atomic-file.ts
 var crypto5 = __toESM(require("crypto"));
 var fs7 = __toESM(require("fs"));
 var path8 = __toESM(require("path"));
-var core3 = __toESM(require_core());
 var TEMPORARY_FILE_ATTEMPTS = 5;
-function temporaryReportPath(targetPath) {
+function temporaryFilePath(targetPath) {
   const unique = `${process.pid.toString(36)}-${crypto5.randomBytes(8).toString("hex")}`;
   return path8.join(
     path8.dirname(targetPath),
@@ -73081,7 +73799,7 @@ function temporaryReportPath(targetPath) {
 function createOwnedTemporaryFile(targetPath) {
   let lastError;
   for (let attempt = 0; attempt < TEMPORARY_FILE_ATTEMPTS; attempt++) {
-    const candidate = temporaryReportPath(targetPath);
+    const candidate = temporaryFilePath(targetPath);
     try {
       const fd = fs7.openSync(candidate, "wx", 438);
       return { path: candidate, fd };
@@ -73092,17 +73810,19 @@ function createOwnedTemporaryFile(targetPath) {
   }
   throw lastError;
 }
-function removeOwnedTemporaryFile(temporaryPath) {
+function removeOwnedTemporaryFile(temporaryPath, onCleanupError) {
   try {
     fs7.unlinkSync(temporaryPath);
   } catch (error63) {
     if (error63?.code === "ENOENT") return;
-    core3.warning(
-      `Could not remove temporary report file ${temporaryPath}: ${error63.message}`
-    );
+    onCleanupError?.(temporaryPath, error63);
   }
 }
-function writeFileAtomically(targetPath, body) {
+function writeFileAtomically(targetPath, body, options = {}) {
+  const parentDir = path8.dirname(targetPath);
+  if (!fs7.existsSync(parentDir)) {
+    fs7.mkdirSync(parentDir, { recursive: true });
+  }
   const temporary = createOwnedTemporaryFile(targetPath);
   let closed = false;
   try {
@@ -73117,19 +73837,21 @@ function writeFileAtomically(targetPath, body) {
       } catch {
       }
     }
-    removeOwnedTemporaryFile(temporary.path);
+    removeOwnedTemporaryFile(temporary.path, options.onCleanupError);
     throw error63;
   }
 }
+
+// src/report.ts
 function writeReportFile(reportPathInput, headWorkspace, body) {
   if (!reportPathInput) return;
-  const targetPath = path8.resolve(headWorkspace, reportPathInput);
+  const targetPath = path9.resolve(headWorkspace, reportPathInput);
   try {
-    const parentDir = path8.dirname(targetPath);
-    if (!fs7.existsSync(parentDir)) {
-      fs7.mkdirSync(parentDir, { recursive: true });
-    }
-    writeFileAtomically(targetPath, body);
+    writeFileAtomically(targetPath, body, {
+      onCleanupError: (temporaryPath, error63) => core3.warning(
+        `Could not remove temporary report file ${temporaryPath}: ${error63.message}`
+      )
+    });
     core3.info(`Wrote Markdown report to ${targetPath}`);
   } catch (err) {
     throw new Error(
@@ -73138,6 +73860,10 @@ function writeReportFile(reportPathInput, headWorkspace, body) {
   }
 }
 function generateFailureReport(errorMessage) {
+  const normalizedErrorMessage = errorMessage.replace(/\r\n?/g, "\n");
+  const backtickRuns = normalizedErrorMessage.match(/`+/g);
+  const longestBacktickRun = backtickRuns ? Math.max(...backtickRuns.map((run) => run.length)) : 0;
+  const fence = "`".repeat(Math.max(3, longestBacktickRun + 1));
   return [
     "# WeighIn Resource Benchmark: Unsuccessful Comparison",
     "",
@@ -73145,9 +73871,9 @@ function generateFailureReport(errorMessage) {
     "",
     "## Failure Details",
     "",
-    "```",
-    errorMessage,
-    "```",
+    fence,
+    normalizedErrorMessage,
+    fence,
     "",
     "## Policy Result",
     "",
@@ -73162,18 +73888,18 @@ function generateFailureReport(errorMessage) {
 
 // src/output-paths.ts
 var fs8 = __toESM(require("fs"));
-var path9 = __toESM(require("path"));
+var path10 = __toESM(require("path"));
 function realTarget(p) {
-  let head = path9.resolve(p);
+  let head = path10.resolve(p);
   const tail = [];
   for (; ; ) {
     try {
-      return path9.join(fs8.realpathSync.native(head), ...tail.reverse());
+      return path10.join(fs8.realpathSync.native(head), ...tail.reverse());
     } catch (e) {
       if (e.code !== "ENOENT" && e.code !== "ENOTDIR") throw e;
-      const parent = path9.dirname(head);
-      if (parent === head) return path9.resolve(p);
-      tail.push(path9.basename(head));
+      const parent = path10.dirname(head);
+      if (parent === head) return path10.resolve(p);
+      tail.push(path10.basename(head));
       head = parent;
     }
   }
@@ -73190,7 +73916,7 @@ function sameInode(a, b) {
 }
 function assertDistinctOutputPaths(check2) {
   const entry = (label, raw, output2) => {
-    const abs = path9.resolve(check2.workspace, raw);
+    const abs = path10.resolve(check2.workspace, raw);
     return { label, abs, output: output2, real: fold(realTarget(abs)) };
   };
   const all = [
@@ -73210,7 +73936,7 @@ function assertDistinctOutputPaths(check2) {
       const a = all[i];
       const b = all[j];
       if (!a.output && !b.output) continue;
-      if (a.real === b.real || a.real.startsWith(b.real + path9.sep) || b.real.startsWith(a.real + path9.sep) || sameInode(a.abs, b.abs)) {
+      if (a.real === b.real || a.real.startsWith(b.real + path10.sep) || b.real.startsWith(a.real + path10.sep) || sameInode(a.abs, b.abs)) {
         throw new Error(
           `${a.label} and ${b.label} must not resolve to the same path`
         );
@@ -73259,9 +73985,9 @@ async function captureRaw(cmd, args, cwd) {
 }
 function parseTrackedChanges(status) {
   return status.split("\n").filter((line) => line.trim() && !line.startsWith("??")).map((line) => {
-    const path11 = line.slice(3).trim();
-    const rename = path11.indexOf(" -> ");
-    return rename === -1 ? path11 : path11.slice(rename + 4);
+    const path12 = line.slice(3).trim();
+    const rename = path12.indexOf(" -> ");
+    return rename === -1 ? path12 : path12.slice(rename + 4);
   });
 }
 async function isWorkspaceClean(dir) {
@@ -73384,23 +74110,23 @@ async function validateBaseRef(repoRoot, ref) {
   }
 }
 function isPathWithin(root, candidate) {
-  const relative4 = path10.relative(root, candidate);
-  return relative4 === "" || relative4 !== ".." && !relative4.startsWith(`..${path10.sep}`) && !path10.isAbsolute(relative4);
+  const relative4 = path11.relative(root, candidate);
+  return relative4 === "" || relative4 !== ".." && !relative4.startsWith(`..${path11.sep}`) && !path11.isAbsolute(relative4);
 }
 function resolveRevisionFixturesPath(worktreeRoot, fixturesPathInput, revision) {
   const invalidPathMessage = `fixtures-path for ${revision} must be a relative path inside the ${revision} worktree`;
-  if (!fixturesPathInput.trim() || path10.isAbsolute(fixturesPathInput) || path10.win32.isAbsolute(fixturesPathInput) || /^[A-Za-z]:/.test(fixturesPathInput)) {
+  if (!fixturesPathInput.trim() || path11.isAbsolute(fixturesPathInput) || path11.win32.isAbsolute(fixturesPathInput) || /^[A-Za-z]:/.test(fixturesPathInput)) {
     throw new Error(invalidPathMessage);
   }
-  const root = path10.resolve(worktreeRoot);
-  const resolved = path10.resolve(root, fixturesPathInput);
+  const root = path11.resolve(worktreeRoot);
+  const resolved = path11.resolve(root, fixturesPathInput);
   if (!isPathWithin(root, resolved)) throw new Error(invalidPathMessage);
   try {
     const realRoot = fs9.realpathSync(root);
     let current = root;
-    for (const segment of path10.relative(root, resolved).split(path10.sep)) {
+    for (const segment of path11.relative(root, resolved).split(path11.sep)) {
       if (!segment) continue;
-      current = path10.join(current, segment);
+      current = path11.join(current, segment);
       let currentStats;
       try {
         currentStats = fs9.lstatSync(current);
@@ -73421,13 +74147,13 @@ function resolveRevisionFixturesPath(worktreeRoot, fixturesPathInput, revision) 
 }
 async function loadPolicy(repoDir, configPathRel, trustedRef, trustedPath) {
   if (!trustedRef && !trustedPath) {
-    const configPath = path10.resolve(repoDir, configPathRel || "weighin.toml");
+    const configPath = path11.resolve(repoDir, configPathRel || "weighin.toml");
     const content2 = fs9.existsSync(configPath) ? fs9.readFileSync(configPath, "utf8") : "";
     return {
       config: content2 ? loadConfigContent(content2, configPath) : null,
       origin: {
         mode: "head",
-        path: path10.relative(repoDir, configPath),
+        path: path11.relative(repoDir, configPath),
         revision: await getHeadSha(repoDir),
         content_sha256: policyContentSha256(content2)
       }
@@ -73465,7 +74191,7 @@ async function loadPolicy(repoDir, configPathRel, trustedRef, trustedPath) {
 }
 function getSdkVersion(repoDir) {
   for (const rel of ["Cargo.lock", "contract/Cargo.lock"]) {
-    const lockPath = path10.join(repoDir, rel);
+    const lockPath = path11.join(repoDir, rel);
     try {
       if (fs9.existsSync(lockPath)) {
         const lock = fs9.readFileSync(lockPath, "utf8");
@@ -73481,7 +74207,7 @@ async function checkoutRef(repoRoot, ref, label) {
   await trackedExec("git", ["fetch", "--depth=1", "origin", ref], {
     cwd: repoRoot
   });
-  const dir = fs9.mkdtempSync(path10.join(os4.tmpdir(), `weighin-${label}-`));
+  const dir = fs9.mkdtempSync(path11.join(os4.tmpdir(), `weighin-${label}-`));
   registerOwnedTempPath(
     dir,
     () => removeWorktree(repoRoot, dir),
@@ -73523,6 +74249,9 @@ async function run(signal, scope) {
     const trustedPolicyRef = core4.getInput("trusted-policy-ref").trim();
     const trustedPolicyPath = core4.getInput("trusted-policy-path").trim();
     const rpcUrl = core4.getInput("rpc-url") || "http://localhost:8000/rpc";
+    const deploymentTimeoutSeconds = parseDeploymentTimeoutSeconds(
+      core4.getInput("deployment-timeout-seconds")
+    );
     configuredRpcUrl = rpcUrl;
     const githubToken = core4.getInput("github-token");
     const commentAuthorModeRaw = core4.getInput("comment-author-mode") || "github-actions";
@@ -73553,7 +74282,7 @@ async function run(signal, scope) {
     }
     const baseRef = baseRefInput.trim() || context2.payload.pull_request?.base?.ref || "main";
     await validateBaseRef(headWorkspace, baseRef);
-    keyDir = fs9.mkdtempSync(path10.join(os4.tmpdir(), "weighin-key-"));
+    keyDir = fs9.mkdtempSync(path11.join(os4.tmpdir(), "weighin-key-"));
     fs9.chmodSync(keyDir, 448);
     scope.registerOwnedPath(
       keyDir,
@@ -73563,9 +74292,12 @@ async function run(signal, scope) {
       },
       "owned deployer key directory"
     );
-    sharedKeyFile = path10.join(keyDir, "weighin-deployer.key");
+    sharedKeyFile = path11.join(keyDir, "weighin-deployer.key");
     core4.info(`Base ref:   ${baseRef}`);
     core4.info(`RPC URL:    ${sanitizeEndpoint(rpcUrl)}`);
+    core4.info(
+      `Deployment confirmation deadline: ${deploymentTimeoutSeconds}s (default ${DEFAULT_DEPLOYMENT_TIMEOUT_SECONDS}s)`
+    );
     core4.info(`Fixtures:   ${fixturesPathRel}`);
     core4.info(`Key file:   ${sharedKeyFile}`);
     await assertRpcHealthy(rpcUrl, signal);
@@ -73574,7 +74306,7 @@ async function run(signal, scope) {
       fixturesPathRel,
       "HEAD"
     );
-    const fixtureId = path10.relative(path10.resolve(headWorkspace), headFixturesPath).split(path10.sep).join("/");
+    const fixtureId = path11.relative(path11.resolve(headWorkspace), headFixturesPath).split(path11.sep).join("/");
     outputPathsRejected = true;
     assertDistinctOutputPaths({
       workspace: headWorkspace,
@@ -73626,6 +74358,7 @@ Commit or stash changes before running benchmarks.`
         gitCommit: headSha,
         sdkVersion: getSdkVersion(headWorkspace),
         rpcUrl,
+        deploymentTimeoutSeconds,
         keyFile: sharedKeyFile,
         allowCrossTargetSubstitution,
         signal
@@ -73671,6 +74404,7 @@ Commit or stash changes before running benchmarks.`
           gitCommit: baseSha,
           sdkVersion: getSdkVersion(baseDir),
           rpcUrl,
+          deploymentTimeoutSeconds,
           keyFile: sharedKeyFile,
           allowCrossTargetSubstitution
         });
@@ -73739,15 +74473,14 @@ Commit or stash changes before running benchmarks.`
     if (metadataPathInput) {
       const prNumber = context2.payload.pull_request?.number;
       if (prNumber) {
-        const destination = path10.resolve(headWorkspace, metadataPathInput);
-        fs9.mkdirSync(path10.dirname(destination), { recursive: true });
+        const destination = path11.resolve(headWorkspace, metadataPathInput);
         const { owner, repo } = context2.repo;
         const metadata = buildPrMetadata(`${owner}/${repo}`, prNumber, headSha);
-        fs9.writeFileSync(
-          destination,
-          JSON.stringify(metadata, null, 2),
-          "utf8"
-        );
+        writeFileAtomically(destination, JSON.stringify(metadata, null, 2), {
+          onCleanupError: (temporaryPath, error63) => core4.warning(
+            `Could not remove temporary metadata file ${temporaryPath}: ${error63.message}`
+          )
+        });
       }
     }
     if (githubToken) {

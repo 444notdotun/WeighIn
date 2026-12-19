@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+
 import * as fs from "fs";
 import * as path from "path";
 import * as crypto from "crypto";
@@ -34,6 +36,33 @@ import {
 } from "@stellar/stellar-sdk";
 
 const DEFAULT_RPC_URL = "http://localhost:8000/rpc";
+export const DEFAULT_DEPLOYMENT_TIMEOUT_SECONDS = 30;
+export const MIN_DEPLOYMENT_TIMEOUT_SECONDS = 1;
+export const MAX_DEPLOYMENT_TIMEOUT_SECONDS = 600;
+
+export function parseDeploymentTimeoutSeconds(raw: string): number {
+  if (!raw) return DEFAULT_DEPLOYMENT_TIMEOUT_SECONDS;
+  if (!/^\d+$/.test(raw)) {
+    throw new Error(
+      `deployment-timeout-seconds must be an integer between ${MIN_DEPLOYMENT_TIMEOUT_SECONDS} and ${MAX_DEPLOYMENT_TIMEOUT_SECONDS} seconds`,
+    );
+  }
+  const seconds = Number(raw);
+  validateDeploymentTimeoutSeconds(seconds);
+  return seconds;
+}
+
+export function validateDeploymentTimeoutSeconds(seconds: number): void {
+  if (
+    !Number.isSafeInteger(seconds) ||
+    seconds < MIN_DEPLOYMENT_TIMEOUT_SECONDS ||
+    seconds > MAX_DEPLOYMENT_TIMEOUT_SECONDS
+  ) {
+    throw new Error(
+      `deployment-timeout-seconds must be an integer between ${MIN_DEPLOYMENT_TIMEOUT_SECONDS} and ${MAX_DEPLOYMENT_TIMEOUT_SECONDS} seconds`,
+    );
+  }
+}
 
 /** Schema 5 binds each metric to its approved source and cap mapping. */
 export interface MetricValue {
@@ -100,6 +129,12 @@ export interface BoundInvocationArg {
   binding: SetupBinding;
 }
 
+export interface SetupInvocationSpec {
+  id?: string;
+  function_name: string;
+  args: Array<InvocationArg | BoundInvocationArg>;
+}
+
 export interface InvocationSpec {
   id?: string;
   function_name: string;
@@ -111,6 +146,8 @@ export interface ContractSpec {
   wasm_path: string;
   /** Explicit ids of contracts that must be committed before this one. */
   depends_on?: string[];
+  /** Ordered setup calls prepared, signed, submitted, and confirmed after deployment and before measurement. */
+  setup_invocations?: SetupInvocationSpec[];
   invocations: InvocationSpec[];
 }
 
@@ -254,6 +291,8 @@ export function toScVal(arg: InvocationArg): xdr.ScVal {
     case "i32":
       return xdr.ScVal.scvI32(val);
     case "bool":
+      if (typeof val !== "boolean")
+        throw new Error("Invalid value for bool: must be true or false");
       return xdr.ScVal.scvBool(val);
     case "u64":
     case "i64":
@@ -372,40 +411,112 @@ export async function getOrInitAccount(
   return keypair;
 }
 
-// Poll transaction completion
+const TRANSACTION_POLL_INTERVAL_MS = 1000;
+
+type TransactionRequestResult =
+  | { kind: "response"; response: rpc.Api.GetTransactionResponse }
+  | { kind: "error"; error: unknown };
+
+async function getTransactionBeforeDeadline(
+  server: rpc.Server,
+  txHash: string,
+  timeoutMs: number,
+  signal?: AbortSignal,
+): Promise<rpc.Api.GetTransactionResponse | undefined> {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  let onAbort: (() => void) | undefined;
+  const timeoutPromise = new Promise<{ kind: "timeout" }>((resolve) => {
+    timeout = setTimeout(() => resolve({ kind: "timeout" }), timeoutMs);
+  });
+  const abortedPromise = signal
+    ? new Promise<{ kind: "aborted" }>((resolve) => {
+        onAbort = () => resolve({ kind: "aborted" });
+        if (signal.aborted) onAbort();
+        else signal.addEventListener("abort", onAbort, { once: true });
+      })
+    : new Promise<{ kind: "aborted" }>(() => {});
+
+  try {
+    const requestPromise: Promise<TransactionRequestResult> = server
+      .getTransaction(txHash)
+      .then(
+        (response) => ({ kind: "response", response }),
+        (error: unknown) => ({ kind: "error", error }),
+      );
+    const outcome = await Promise.race([
+      requestPromise,
+      timeoutPromise,
+      abortedPromise,
+    ]);
+    if (outcome.kind === "timeout") return undefined;
+    if (outcome.kind === "aborted") {
+      throw signal?.reason || new Error("Transaction confirmation cancelled");
+    }
+    if (outcome.kind === "error") throw outcome.error;
+    return outcome.response;
+  } finally {
+    if (timeout) clearTimeout(timeout);
+    if (onAbort) signal?.removeEventListener("abort", onAbort);
+  }
+}
+
+function waitForTransactionPoll(
+  milliseconds: number,
+  signal?: AbortSignal,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason || new Error("Transaction confirmation cancelled"));
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, milliseconds);
+    const onAbort = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+      reject(signal?.reason || new Error("Transaction confirmation cancelled"));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 async function waitForTransaction(
   server: rpc.Server,
   txHash: string,
+  phase: string,
+  timeoutSeconds: number,
   signal?: AbortSignal,
 ): Promise<rpc.Api.GetTransactionResponse> {
-  for (let i = 0; i < 30; i++) {
+  const startedAt = Date.now();
+  const deadline = startedAt + timeoutSeconds * 1000;
+  while (Date.now() < deadline) {
     if (signal?.aborted) {
       throw signal.reason || new Error("Transaction confirmation cancelled");
     }
-    const tx = await server.getTransaction(txHash);
+    const remaining = deadline - Date.now();
+    const tx = await getTransactionBeforeDeadline(
+      server,
+      txHash,
+      remaining,
+      signal,
+    );
+    if (!tx) break;
+    if (Date.now() >= deadline) break;
     if (tx.status !== "NOT_FOUND") {
       return tx;
     }
-    await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(resolve, 1000);
-      if (signal) {
-        const onAbort = () => {
-          clearTimeout(timer);
-          reject(
-            signal.reason || new Error("Transaction confirmation cancelled"),
-          );
-        };
-        if (signal.aborted) {
-          clearTimeout(timer);
-          return reject(
-            signal.reason || new Error("Transaction confirmation cancelled"),
-          );
-        }
-        signal.addEventListener("abort", onAbort, { once: true });
-      }
-    });
+    const pollDelay = Math.min(
+      TRANSACTION_POLL_INTERVAL_MS,
+      deadline - Date.now(),
+    );
+    if (pollDelay > 0) await waitForTransactionPoll(pollDelay, signal);
   }
-  throw new Error(`Transaction ${txHash} not found after 30 seconds`);
+  const elapsedSeconds = ((Date.now() - startedAt) / 1000).toFixed(1);
+  throw new Error(
+    `Transaction confirmation deadline expired during ${phase} (hash=${txHash}, elapsed=${elapsedSeconds}s, timeout=${timeoutSeconds}s)`,
+  );
 }
 
 // A transaction hash is 32 hex-encoded bytes.
@@ -413,29 +524,6 @@ const TX_HASH_PATTERN = /^[0-9a-f]{64}$/i;
 
 function isTransactionHash(value: unknown): value is string {
   return typeof value === "string" && TX_HASH_PATTERN.test(value);
-}
-
-// Render an endpoint for diagnostics without exposing userinfo or query values.
-function safeEndpoint(rpcUrl: string): string {
-  try {
-    const url = new URL(rpcUrl);
-    url.username = "";
-    url.password = "";
-    url.search = "";
-    url.hash = "";
-    return url.toString();
-  } catch {
-    return "[invalid endpoint]";
-  }
-}
-
-// Strip endpoint credentials from a captured transport message before reporting.
-function scrubEndpoint(message: string, rpcUrl: string): string {
-  return message
-    .split(rpcUrl)
-    .join(safeEndpoint(rpcUrl))
-    .replace(/([a-z][a-z0-9+.-]*:\/\/)[^@\s/]+@/gi, "$1")
-    .replace(/([?&][^=&\s]+)=([^&\s]*)/g, "$1=REDACTED");
 }
 
 function hashLabel(hash: unknown): string {
@@ -451,6 +539,7 @@ async function submitAndConfirm(
   prepared: Transaction,
   phase: string,
   rpcUrl: string,
+  timeoutSeconds: number,
   signal?: AbortSignal,
 ): Promise<rpc.Api.GetSuccessfulTransactionResponse> {
   if (signal?.aborted) {
@@ -464,7 +553,7 @@ async function submitAndConfirm(
       throw signal.reason || new Error(`${phase} cancelled`);
     }
     throw new Error(
-      `${phase} submission failed at ${safeEndpoint(rpcUrl)}: ${scrubEndpoint(String(err?.message ?? err), rpcUrl)}`,
+      `${phase} submission failed at ${sanitizeEndpoint(rpcUrl)}: ${redactEndpointSecrets(String(err?.message ?? err), rpcUrl)}`,
     );
   }
   const status = submission?.status as string;
@@ -488,7 +577,13 @@ async function submitAndConfirm(
       `${phase} submission returned an invalid response (status=${status}): missing or invalid transaction hash`,
     );
   }
-  const confirmed = await waitForTransaction(server, submission.hash, signal);
+  const confirmed = await waitForTransaction(
+    server,
+    submission.hash,
+    phase,
+    timeoutSeconds,
+    signal,
+  );
   if (confirmed.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
     throw new Error(
       `${phase} transaction ${submission.hash} did not succeed (status=${confirmed.status})`,
@@ -657,7 +752,7 @@ export function resolveContractWasmPath(
       resolved = altPath;
     } else {
       throw new Error(
-        `WASM not found: ${resolved}\nBuild the contract before running measurements.`,
+        `WASM file not found at path: ${resolved}. Did you run 'stellar contract build'? WASM not found`,
       );
     }
   }
@@ -687,7 +782,9 @@ export function assertReusableTtl(args: {
   assertValidMinTtl(minTtlLedgers);
   if (
     typeof liveUntilLedgerSeq !== "number" ||
-    typeof latestLedger !== "number"
+    !Number.isFinite(liveUntilLedgerSeq) ||
+    typeof latestLedger !== "number" ||
+    !Number.isFinite(latestLedger)
   ) {
     throw new Error(
       `Deployment probe returned no TTL metadata for the ${label} of ${contractId}; cannot verify the ${minTtlLedgers}-ledger minimum window`,
@@ -740,17 +837,28 @@ export async function ensureContractDeployed(options: {
   salt: Buffer;
   contractId: string;
   rpcUrl: string;
+  deploymentTimeoutSeconds?: number;
   signal?: AbortSignal;
   /** Minimum remaining TTL (ledgers) for a reused instance and its code. */
   minTtlLedgers?: number;
+  /** Refuse reusing an already-deployed instance (required when setup invocations will run). */
+  requireFreshDeployment?: boolean;
 }): Promise<Pick<SetupResult, "source" | "return_xdr">> {
   const { server, deployer, deployerAddress, wasmBytes, wasmHash, salt } =
     options;
+  const deploymentTimeoutSeconds =
+    options.deploymentTimeoutSeconds ?? DEFAULT_DEPLOYMENT_TIMEOUT_SECONDS;
+  validateDeploymentTimeoutSeconds(deploymentTimeoutSeconds);
   if (options.minTtlLedgers !== undefined) {
     assertValidMinTtl(options.minTtlLedgers);
   }
   const probe = await probeContractInstance(server, options.contractId);
   if (probe.deployed) {
+    if (options.requireFreshDeployment) {
+      throw new Error(
+        `Contract ${options.contractId} is already deployed on the network; refusing to run setup invocations against pre-existing state`,
+      );
+    }
     const minTtlLedgers =
       options.minTtlLedgers ?? DEFAULT_MIN_CONTRACT_TTL_LEDGERS;
     assertReusableTtl({
@@ -803,6 +911,7 @@ export async function ensureContractDeployed(options: {
     preparedUpload,
     "WASM upload",
     options.rpcUrl,
+    deploymentTimeoutSeconds,
     options.signal,
   );
 
@@ -831,13 +940,277 @@ export async function ensureContractDeployed(options: {
     preparedCreate,
     "contract creation",
     options.rpcUrl,
+    deploymentTimeoutSeconds,
     options.signal,
   );
+  const result = created.returnValue;
+  const observedAddress =
+    result instanceof xdr.ScVal && result.switch().name === "scvAddress"
+      ? Address.fromScVal(result).toString()
+      : undefined;
+  if (!result || observedAddress !== options.contractId) {
+    throw new Error(
+      `Contract creation receipt address mismatch (expected=${options.contractId}, observed=${observedAddress ?? "no address"})`,
+    );
+  }
   console.log(`Deployed at ${options.contractId}`);
   return {
     source: "created",
-    return_xdr: created.returnValue?.toXDR("base64"),
+    return_xdr: result.toXDR("base64"),
   };
+}
+
+/** Build the simulated invocation transaction for one contract case.
+ *  The transaction source account selects the invoking identity; it is never
+ *  a signing key, because benchmark invocations are simulated, not submitted.
+ *  Bound arguments are resolved from setupResults, keyed by explicit contract id.
+ */
+/** Confirmed receipt for one committed setup invocation.
+ *  Setup transaction costs are never included in benchmark metrics.
+ */
+export interface SetupInvocationReceipt {
+  step: number;
+  id?: string;
+  function_name: string;
+  tx_hash: string;
+  ledger?: number;
+  return_xdr?: string;
+}
+
+/** Validate that a prepared setup transaction only requires deployer
+ *  source-account authorization (no external/non-source-account signers).
+ */
+function assertSupportedSetupAuthorization(
+  prepared: Transaction,
+  phase: string,
+): void {
+  const operations = (prepared as { operations?: unknown }).operations;
+  if (!Array.isArray(operations)) return;
+  for (const op of operations) {
+    if (
+      !op ||
+      typeof op !== "object" ||
+      (op as { type?: unknown }).type !== "invokeHostFunction"
+    ) {
+      continue;
+    }
+    const authEntries = (op as { auth?: unknown }).auth;
+    if (!Array.isArray(authEntries)) continue;
+    for (const entry of authEntries) {
+      const credSwitch =
+        typeof (entry as { credentials?: unknown })?.credentials === "function"
+          ? (
+              entry as {
+                credentials(): { switch(): { name: string } };
+              }
+            )
+              .credentials()
+              ?.switch?.()?.name
+          : undefined;
+      if (
+        credSwitch !== undefined &&
+        credSwitch !== "sorobanCredentialsSourceAccount"
+      ) {
+        throw new Error(
+          `${phase} requires unsupported authorization (${credSwitch}); standalone committed setup supports only deployer source-account authorization`,
+        );
+      }
+    }
+  }
+}
+
+// Submit a prepared setup transaction and require a confirmed SUCCESS.
+async function submitSetupAndConfirmWithHash(
+  server: rpc.Server,
+  prepared: Transaction,
+  phase: string,
+  rpcUrl: string,
+  timeoutSeconds: number,
+  signal?: AbortSignal,
+): Promise<{
+  confirmed: rpc.Api.GetSuccessfulTransactionResponse;
+  txHash: string;
+}> {
+  if (signal?.aborted) {
+    throw signal.reason || new Error(`${phase} cancelled`);
+  }
+  let submission: rpc.Api.SendTransactionResponse;
+  try {
+    submission = await server.sendTransaction(prepared);
+  } catch (err: any) {
+    if (signal?.aborted) {
+      throw signal.reason || new Error(`${phase} cancelled`);
+    }
+    throw new Error(
+      `${phase} submission failed at ${sanitizeEndpoint(rpcUrl)}: ${redactEndpointSecrets(String(err?.message ?? err), rpcUrl)}`,
+    );
+  }
+  const status = submission?.status as string;
+  if (status === "ERROR") {
+    throw new Error(
+      `${phase} submission was rejected (status=ERROR, hash=${hashLabel(submission?.hash)})`,
+    );
+  }
+  if (status === "TRY_AGAIN_LATER") {
+    throw new Error(
+      `${phase} submission was temporarily rejected (status=TRY_AGAIN_LATER, hash=${hashLabel(submission?.hash)})`,
+    );
+  }
+  if (status !== "PENDING" && status !== "DUPLICATE") {
+    throw new Error(
+      `${phase} submission returned an invalid response: unrecognized status "${String(submission?.status)}"`,
+    );
+  }
+  if (!isTransactionHash(submission.hash)) {
+    throw new Error(
+      `${phase} submission returned an invalid response (status=${status}): missing or invalid transaction hash`,
+    );
+  }
+  const confirmed = await waitForTransaction(
+    server,
+    submission.hash,
+    phase,
+    timeoutSeconds,
+    signal,
+  );
+  if (confirmed.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
+    throw new Error(
+      `${phase} transaction ${submission.hash} did not succeed (status=${confirmed.status})`,
+    );
+  }
+  return {
+    confirmed: confirmed as rpc.Api.GetSuccessfulTransactionResponse,
+    txHash: submission.hash,
+  };
+}
+
+/** Prepare, sign, submit, and confirm a contract's setup invocations in order.
+ *  Always uses the deployer account and requires confirmed SUCCESS inclusion
+ *  for each step before continuing. Setup consumption is excluded from
+ *  benchmark metrics.
+ */
+export async function commitSetupInvocations(options: {
+  server: rpc.Server;
+  deployer: Keypair;
+  contractId: string;
+  logicalId: string;
+  setupInvocations: SetupInvocationSpec[];
+  setupResults?: ReadonlyMap<string, SetupResult>;
+  rpcUrl: string;
+  deploymentTimeoutSeconds?: number;
+  signal?: AbortSignal;
+}): Promise<SetupInvocationReceipt[]> {
+  const {
+    server,
+    deployer,
+    contractId,
+    logicalId,
+    setupInvocations,
+    setupResults,
+    rpcUrl,
+    deploymentTimeoutSeconds = DEFAULT_DEPLOYMENT_TIMEOUT_SECONDS,
+    signal,
+  } = options;
+  validateDeploymentTimeoutSeconds(deploymentTimeoutSeconds);
+  const receipts: SetupInvocationReceipt[] = [];
+
+  for (let i = 0; i < setupInvocations.length; i++) {
+    const setupCall = setupInvocations[i];
+    const stepLabel = setupCall.id
+      ? `${setupCall.id} (${setupCall.function_name})`
+      : `#${i + 1} (${setupCall.function_name})`;
+    const phase = `setup invocation ${stepLabel} on ${logicalId}`;
+
+    if (signal?.aborted) {
+      throw signal.reason || new Error(`${phase} cancelled`);
+    }
+
+    const argsSc = setupCall.args.map((arg) => {
+      if (!("binding" in arg)) return toScVal(arg);
+      if (!setupResults) {
+        throw new Error(
+          `Setup bindings are not available in this setup path: ${setupCall.function_name} binds "${arg.binding.contract}"`,
+        );
+      }
+      return resolveBinding(
+        arg.binding,
+        arg.type.toLowerCase(),
+        setupResults.get(arg.binding.contract),
+      );
+    });
+
+    let account;
+    try {
+      account = await server.getAccount(deployer.publicKey());
+    } catch (err: any) {
+      if (signal?.aborted) {
+        throw signal.reason || new Error(`${phase} cancelled`);
+      }
+      throw new Error(
+        `${phase} failed to load deployer account at ${sanitizeEndpoint(rpcUrl)}: ${redactEndpointSecrets(String(err?.message ?? err), rpcUrl)}`,
+      );
+    }
+
+    const setupTx = new TransactionBuilder(account, {
+      fee: "1000000",
+      networkPassphrase: SUPPORTED_NETWORK_PASSPHRASE,
+    })
+      .addOperation(
+        Operation.invokeContractFunction({
+          contract: contractId,
+          function: setupCall.function_name,
+          args: argsSc,
+        }),
+      )
+      .setTimeout(30)
+      .build();
+
+    let prepared: Transaction;
+    try {
+      prepared = await server.prepareTransaction(setupTx);
+    } catch (err: any) {
+      if (signal?.aborted) {
+        throw signal.reason || new Error(`${phase} cancelled`);
+      }
+      throw new Error(
+        `${phase} preparation failed at ${sanitizeEndpoint(rpcUrl)}: ${redactEndpointSecrets(String(err?.message ?? err), rpcUrl)}`,
+      );
+    }
+
+    assertSupportedSetupAuthorization(prepared, phase);
+    prepared.sign(deployer);
+
+    const { confirmed, txHash } = await submitSetupAndConfirmWithHash(
+      server,
+      prepared,
+      phase,
+      rpcUrl,
+      deploymentTimeoutSeconds,
+      signal,
+    );
+
+    const returnXdr =
+      confirmed.returnValue instanceof xdr.ScVal
+        ? confirmed.returnValue.toXDR("base64")
+        : undefined;
+    const ledger =
+      typeof confirmed.ledger === "number" ? confirmed.ledger : undefined;
+
+    console.log(
+      `Committed ${phase} (tx=${txHash}${ledger !== undefined ? `, ledger=${ledger}` : ""})`,
+    );
+
+    receipts.push({
+      step: i,
+      ...(setupCall.id !== undefined ? { id: setupCall.id } : {}),
+      function_name: setupCall.function_name,
+      tx_hash: txHash,
+      ...(ledger !== undefined ? { ledger } : {}),
+      ...(returnXdr !== undefined ? { return_xdr: returnXdr } : {}),
+    });
+  }
+
+  return receipts;
 }
 
 /** Build the simulated invocation transaction for one contract case.
@@ -922,6 +1295,8 @@ export interface RunMeasurementOptions {
   sdkVersion?: string;
   /** Soroban RPC endpoint. Defaults to localhost:8000/rpc. */
   rpcUrl?: string;
+  /** Per-transaction deployment confirmation deadline in seconds (1–600; default 30). */
+  deploymentTimeoutSeconds?: number;
   /**
    * Absolute path to a reusable file that persists the deployer keypair
    * between base and head runs so both use the same funded on-chain account.
@@ -990,7 +1365,7 @@ export function resolveWasmPath(
   }
 
   throw new Error(
-    `WASM not found: ${wasmPath}\nBuild the contract before running measurements.`,
+    `WASM file not found at path: ${wasmPath}. Did you run 'stellar contract build'? WASM not found`,
   );
 }
 
@@ -1031,6 +1406,47 @@ export function validateWasmArtifact(
   }
 
   return { resolvedPath };
+}
+
+/**
+ * Preflight every literal (non-binding) setup invocation argument before any
+ * key creation, account funding, WASM upload, or deployment side effect.
+ */
+export function preflightSetupArguments(
+  fixtureId: string,
+  contracts: Array<{
+    wasm_path: string;
+    id?: string;
+    logical_id?: string;
+    setup_invocations?: SetupInvocationSpec[];
+  }>,
+): void {
+  const errors: string[] = [];
+
+  for (const contract of contracts) {
+    const contractLabel =
+      contract.logical_id ??
+      (contract.id ? `id:${contract.id}` : `wasm:${contract.wasm_path}`);
+    (contract.setup_invocations ?? []).forEach((setup, setupIndex) => {
+      const stepLabel = setup.id ? `id:${setup.id}` : `setup[${setupIndex}]`;
+      setup.args.forEach((arg, argIndex) => {
+        if ("binding" in arg) return;
+        try {
+          toScVal(arg);
+        } catch (err: any) {
+          errors.push(
+            `[${fixtureId} / ${contractLabel} / ${stepLabel} (${setup.function_name}) arg ${argIndex}] ${err instanceof Error ? err.message : String(err)}`,
+          );
+        }
+      });
+    });
+  }
+
+  if (errors.length > 0) {
+    throw new Error(
+      `Preflight validation failed for configured setup invocations:\n${errors.join("\n")}`,
+    );
+  }
 }
 
 /**
@@ -1094,6 +1510,9 @@ export async function runMeasurement(
   if (opts.signal?.aborted) {
     throw opts.signal.reason || new Error("Measurement cancelled by caller");
   }
+  if (opts.deploymentTimeoutSeconds !== undefined) {
+    validateDeploymentTimeoutSeconds(opts.deploymentTimeoutSeconds);
+  }
 
   // Reject an unusable TTL window before reading fixtures, creating a key or
   // touching the network.
@@ -1128,6 +1547,9 @@ async function measureWithKeyFile(
     fixturesSpec.fixture_id,
     fixturesSpec.contracts,
   );
+
+  // Preflight literal setup invocation arguments before any key or network side effect.
+  preflightSetupArguments(fixturesSpec.fixture_id, fixturesSpec.contracts);
 
   // Preflight every configured contract WASM BEFORE funding or deploying anything (#119, #120)
   const resolvedWasmPaths = preflightContractArtifacts(
@@ -1173,8 +1595,16 @@ async function measureWithKeyFile(
     console.log(`WASM: ${wasmPath}`);
     console.log(`WASM SHA256: ${wasmSha256}`);
 
-    // Deterministic salt based on WASM hash — same WASM always gets same contract ID
-    const salt = crypto.createHash("sha256").update(wasmHash).digest();
+    const setupInvocations = contractSpec.setup_invocations ?? [];
+    const hasSetupInvocations = setupInvocations.length > 0;
+
+    // Contracts with setup invocations deploy with a fresh random salt so each
+    // run commits setup against isolated state without colliding across
+    // revisions or partial prior runs. Stateless contracts retain the
+    // deterministic WASM-hash salt.
+    const salt = hasSetupInvocations
+      ? crypto.randomBytes(32)
+      : crypto.createHash("sha256").update(wasmHash).digest();
     const contractId = calculateContractId(deployer.publicKey(), salt);
 
     console.log(`Contract ID: ${contractId}`);
@@ -1189,9 +1619,24 @@ async function measureWithKeyFile(
         salt,
         contractId,
         rpcUrl: effectiveRpcUrl,
+        deploymentTimeoutSeconds: opts.deploymentTimeoutSeconds,
         signal: opts.signal,
         minTtlLedgers: opts.minTtlLedgers,
+        requireFreshDeployment: hasSetupInvocations,
       });
+      if (hasSetupInvocations) {
+        await commitSetupInvocations({
+          server,
+          deployer,
+          contractId,
+          logicalId: contractSpec.logical_id,
+          setupInvocations,
+          setupResults,
+          rpcUrl: effectiveRpcUrl,
+          deploymentTimeoutSeconds: opts.deploymentTimeoutSeconds,
+          signal: opts.signal,
+        });
+      }
     } catch (err) {
       const aborted = dependentsOf(contractSpec, setupOrder);
       if (opts.signal?.aborted || aborted.length === 0) throw err;
@@ -1302,6 +1747,7 @@ export {
   SingleRecordValidationResult,
   RecordValidationResult,
 } from "./record-schema";
+export { getFixturesJsonSchema, WEIGHIN_FIXTURES_JSON_SCHEMA } from "./config";
 export type { SdkAssociation } from "./sdk-version";
 export {
   discoverSdkAssociations,

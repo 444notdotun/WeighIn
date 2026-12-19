@@ -1,5 +1,9 @@
 # WeighIn
 
+[![CI](https://github.com/WeighInNG/WeighIn/actions/workflows/weighin.yml/badge.svg)](https://github.com/WeighInNG/WeighIn/actions/workflows/weighin.yml)
+[![npm version](https://img.shields.io/npm/v/weighin.svg)](https://www.npmjs.com/package/weighin)
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE)
+
 WeighIn benchmarks configured Soroban contract functions in BASE and HEAD,
 compares their resource usage, and fails a GitHub Action when a configured policy
 is violated. It is for contract maintainers who want resource regressions visible
@@ -8,6 +12,20 @@ in pull requests.
 **Tested scope:** Linux x64, protocol 28, a standalone Stellar network, Soroban
 SDK 28.0.0, Stellar CLI 28.1.0 and Rust 1.95.0. See
 [verified evidence](docs/EVIDENCE.md) and [known limitations](docs/KNOWN_LIMITATIONS.md).
+
+## Table of Contents
+
+- [Key Features](#key-features)
+- [Installation](#installation)
+- [Quick Start](#quick-start)
+- [Configuration](#configuration)
+- [Troubleshooting](#troubleshooting)
+
+## Key Features
+
+- Compare Soroban simulation resource usage between BASE and HEAD.
+- Match benchmark cases by stable fixture IDs across revisions.
+- Enforce regression thresholds and absolute resource caps in CI.
 
 ## Why WeighIn
 
@@ -54,6 +72,12 @@ violations and Action exit 1. The [hosted proof](https://github.com/WeighInNG/We
 verified that expected failure. Its enclosing verification job is intentionally
 green. [Exact source, hashes, reports and raw responses](docs/EVIDENCE.md) are retained.
 
+## Installation
+
+Use the WeighIn GitHub Action by copying the [benchmark workflow](.github/workflows/weighin.yml)
+into your repository. For local CLI use, install WeighIn with `npm install -g weighin`.
+See the [contributor setup guide](CONTRIBUTING.md#install) to build from source.
+
 ## Quick Start
 
 1. Put fixture declarations in **both** the baseline and HEAD. Commit a baseline
@@ -87,6 +111,9 @@ Adapt the WASM basename to your Cargo package and the function/arguments to your
 contract interface. The path is relative to the fixture file. The default
 builder finds the owning Cargo manifest; merely renaming an unrelated artifact
 is not supported.
+See the [fixture schema and valid/invalid editor examples](docs/fixture-schema.md).
+The [simulation fixtures](examples/README.md) cover multi-entry storage reads
+and nested authorization.
 
 A contract that calls another deployed contract declares it in `depends_on`
 (explicit contract ids) and takes its address from the committed setup instead
@@ -116,7 +143,15 @@ of a hardcoded value:
 ```
 
 Every revision deploys each contract once, dependencies first, and commits the
-whole setup before any measured invocation. Unknown, duplicate, self or cyclic
+whole setup — including any ordered `setup_invocations` declared on a contract
+— before any measured invocation. Contracts with `setup_invocations` deploy to
+a fresh instance per run, prepare/sign/submit each setup call with the deployer
+account (standalone source-account authorization only), confirm `SUCCESS`
+inclusion in order, and exclude all setup consumption from benchmark metrics.
+Each new deployment must return
+the expected deterministic contract address in its successful create receipt.
+If validation fails, the error reports the expected address and the observed
+address, when available. Unknown, duplicate, self or cyclic
 dependencies, and bindings to an undeclared dependency, are rejected before any
 side effect; a failed prerequisite aborts its dependents. A binding takes the
 dependency's committed create return value (its contract address), optionally
@@ -200,7 +235,8 @@ All supported inputs are declared in [action.yml](action.yml):
 | `config-path` | HEAD policy file; default `weighin.toml`. A missing file means report-only |
 | `trusted-policy-ref` | Optional ref fetched from `origin` for an immutable policy source; must be paired with `trusted-policy-path` |
 | `trusted-policy-path` | Repository path read from the resolved trusted policy commit; HEAD cannot replace it |
-| `rpc-url` | Compatible standalone RPC; default `http://localhost:8000/rpc` |
+| `rpc-url` | Compatible standalone RPC; default `http://localhost:8000/rpc`. See [RPC authentication](docs/RPC-AUTH.md) and [rate limits](docs/RPC-RATE-LIMITS.md). |
+| `deployment-timeout-seconds` | Per-transaction deployment confirmation deadline; integer 1–600, default 30. |
 | `base-ref` | Baseline branch, tag, or commit SHA; PR base branch, otherwise `main`, if omitted. Invalid refs are rejected before builds or deployment. |
 | `rust-toolchain` | Contract-build Rustup override; does not change pinned native-helper toolchain |
 | `build-command` | Custom shell build command in each revision; replaces default build guarantees |
@@ -244,8 +280,18 @@ other arbitrary text.
 Relative rules accept `strict_zero_tolerance`, `allow_X_percent_increase`, a
 nonnegative numeric percentage, or `ignore`. Rules are scoped by function name
 and apply to every matching contract/case with that function. Global CPU/memory
-percentage rules and all-metric strict policy are also supported. Absolute caps
-are configured under `[limits.global]` or `[limits.functions.hello]`:
+percentage rules and all-metric strict policy are also supported.
+
+Percentage limits are decided with exact integer/decimal arithmetic on
+`base.consumed` and `head.consumed - base.consumed`. Decimal rule text is parsed
+as an exact rational; numeric TOML values use their canonical shortest decimal
+form (for example, `0.1` means exactly one tenth). Equality passes and any
+strictly greater increase fails. Percentages in reports and violation messages
+are rounded display values and never decide pass/fail. A zero baseline with a
+positive HEAD still violates finite limits as `+Infinity`. Percentage rules fail
+closed on unsafe or non-integer consumption counters.
+
+Absolute caps are configured under `[limits.global]` or `[limits.functions.hello]`:
 
 ```toml
 [limits.functions.hello]
@@ -263,6 +309,14 @@ no matched benchmarks, rather than silently passing. New or removed cases alone
 do not evaluate absolute caps. An absent policy and an explicitly empty global
 limits table remain report-only. Prefer targeted rules as in the quick start.
 Omitting `config-path` still loads the default file if it exists.
+
+## Troubleshooting
+
+- For RPC or network errors, start with [Endpoint diagnostics](#endpoint-diagnostics).
+- If a benchmark has no baseline match, check that both revisions contain the
+  fixture and use the same [benchmark identity](#benchmark-identity).
+- For unsupported configurations or unavailable metrics, see the
+  [known limitations](docs/KNOWN_LIMITATIONS.md).
 
 ## Benchmark Identity
 
@@ -291,7 +345,28 @@ all eleven keys and their exact semantics.
 The CLI measures existing WASMs and writes JSON; it does not build, compare
 revisions, enforce thresholds or post comments. Provision the native helper/RPC,
 then run `node dist/cli.js <fixtures.json> --rpc-url <standalone-rpc> --output <results.json>`
-from a built checkout. See [native provisioning](docs/native-measurement.md).
+from a built checkout. Pass `--helper-path <path>` to use an existing compatible
+native helper. `--deployment-timeout-seconds <n>` sets the per-transaction
+deployment confirmation deadline (1–600 seconds, default 30). See
+[native provisioning](docs/native-measurement.md).
+
+Run `node dist/cli.js --help` (or `-h`) for supported usage and
+`node dist/cli.js --version` for the installed package version. Both are
+standalone, offline invocations: they exit successfully without reading
+fixtures, probing Git, contacting RPC or provisioning the native helper, and
+they write no result file.
+
+The argument grammar is `weighin [options] [fixtures.json] [results.json]`.
+Zero positionals use the documented defaults, the first positional selects the
+fixtures file and the second selects the legacy positional output path.
+`--rpc-url <url>`, `--deployment-timeout-seconds <n>` and `--output <path>`
+accept exactly one value and may appear in any order (`--output -` writes JSON
+to stdout). A token beginning with `--` is never treated as an option value,
+and `--` ends option parsing so positional paths may begin with a dash. Unknown
+options, missing values, duplicate scalar options (`--rpc-url`,
+`--deployment-timeout-seconds`, `--output`, `--helper-path`), extra positionals
+and combining a positional output with `--output` are rejected with a usage
+diagnostic before any fixture, Git or RPC work.
 
 SDK metadata is reported per contract from the Cargo workspace/lock owning each
 fixture WASM (`contract/Cargo.lock` or a root workspace `Cargo.lock`), or
@@ -313,6 +388,10 @@ accounts. See [source-account effects](docs/source-account-effects.md).
 [WeighIn Evidence](docs/EVIDENCE.md) links hosted control/regression/threshold
 proof, raw RPC/native captures, five clean builds and five measurements per case.
 Evidence conclusions are bounded by the recorded environment.
+
+The [funded standard token transfer](docs/token-transfer.md) documents a local
+stateful benchmark with committed balances and asset deployment, native replay,
+and control and regression policy checks.
 [Hosted Soroban Forge validation](docs/hosted-soroban-forge.md) additionally proves
 one real escrow query: changed WASM/address pairing, +14,234 CPU and verified
 strict-policy failure in a permitted isolated fork.
