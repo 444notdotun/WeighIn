@@ -94,7 +94,7 @@ function main() {
   );
 }
 
-module.exports = { checkFile };
+module.exports = { checkFile, main };
 
 if (require.main === module) {
   main();

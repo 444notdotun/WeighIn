@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
-import * * as os from "node:os";
-import * * as path from "node:path";
+import * as os from "node:os";
+import * as path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 const root = path.resolve(__dirname, "..");
@@ -15,6 +15,11 @@ function run(args: string[]) {
 afterEach(() => dirs.splice(0).forEach((dir) => fs.rmSync(dir, { recursive: true, force: true })));
 
 describe("check-license-headers", () => {
+  it("exports checkFile for module use", () => {
+    const { checkFile } = require("../scripts/check-license-headers.js");
+    expect(typeof checkFile).toBe("function");
+  });
+
   it("accepts passing files and nested directories", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "weighin-license-"));
     dirs.push(dir);
