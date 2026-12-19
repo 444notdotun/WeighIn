@@ -2,12 +2,29 @@
 
 "use strict";
 
+function printHelp() {
+  process.stdout.write(
+    "Usage: node scripts/mock-rpc-response.js [cpu] [memory] [bytes] [options]\n\n" +
+      "Options:\n" +
+      "  --cpu NUMBER       CPU instructions\n" +
+      "  --memory NUMBER    Memory bytes\n" +
+      "  --bytes NUMBER     Transaction bytes\n" +
+      "  --id VALUE         JSON-RPC request id\n" +
+      "  -h, --help         Show this help text\n\n" +
+      "Positional: [cpu] [memory] [bytes]\n",
+  );
+}
+
 function parseArgs(argv) {
   const values = { cpu: 0, memory: 0, bytes: 0, id: 1 };
   const positional = [];
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
+    if (arg === "--help" || arg === "-h") {
+      printHelp();
+      process.exit(0);
+    }
     if (arg === "--cpu" || arg === "--memory" || arg === "--bytes" || arg === "--id") {
       const key = arg.slice(2);
       const next = argv[i + 1];
@@ -43,6 +60,10 @@ function parseArgs(argv) {
     } else {
       positional.push(arg);
     }
+  }
+
+  if (positional.length > 3) {
+    throw new Error("Expected at most 3 positional arguments: [cpu] [memory] [bytes]");
   }
 
   for (let i = 0; i < Math.min(positional.length, 3); i += 1) {
