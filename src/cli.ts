@@ -15,6 +15,7 @@ import { enforceThresholds, loadConfig } from "./threshold";
 import { discoverSdkAssociations, formatSdkVersions } from "./sdk-version";
 import { redactEndpointSecrets, sanitizeEndpoint } from "./endpoint";
 import { writeFileAtomically } from "./atomic-file";
+import { benchmarkSummary } from "./report";
 
 function getGitCommit(): string {
   try {
@@ -571,8 +572,7 @@ async function main() {
       });
 
       const diff = diffBenchmarks(baseResults, headResultsArray);
-      const config = loadConfig("weighin.toml");
-      config = loadConfig(configPath);
+      const config = loadConfig(configPath);
       violations = enforceThresholds(diff, config);
 
       // Count total benchmarks from head results
@@ -592,15 +592,6 @@ async function main() {
       ).length;
       console.log(
         `✔ Measurement complete: ${totalBenchmarks} ${totalBenchmarks === 1 ? "benchmark" : "benchmarks"} measured`,
-      config = loadConfig(configPath);
-      violations = enforceThresholds(
-        {
-          contracts: [],
-          hasRegression: false,
-          newContracts: [],
-          removedContracts: [],
-        } as DiffResult,
-        config,
       );
     }
 

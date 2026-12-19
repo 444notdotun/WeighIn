@@ -5,6 +5,10 @@ import * as path from "path";
 
 import { writeFileAtomically } from "./atomic-file";
 
+export function benchmarkSummary(count: number): string {
+  return `${count} ${count === 1 ? "benchmark" : "benchmarks"} measured`;
+}
+
 export function writeReportFile(
   reportPathInput: string,
   headWorkspace: string,

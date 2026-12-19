@@ -23,7 +23,11 @@ describe("parseArgs local comparison mode", () => {
 
   describe("parseArgs --config", () => {
     it("parses a custom config path", () => {
-      const command = parseArgs(["--dry-run", "--config", "policies/strict.toml"]);
+      const command = parseArgs([
+        "--dry-run",
+        "--config",
+        "policies/strict.toml",
+      ]);
 
       expect(command).toMatchObject({
         kind: "dry-run",
@@ -47,9 +51,7 @@ describe("parseArgs local comparison mode", () => {
     });
 
     it("rejects missing, blank, and option-prefixed config values", () => {
-      expect(() => parseArgs(["--config"])).toThrow(
-        "--config requires a path",
-      );
+      expect(() => parseArgs(["--config"])).toThrow("--config requires a path");
       expect(() => parseArgs(["--config", "   "])).toThrow(
         "--config requires a path",
       );
