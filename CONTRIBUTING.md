@@ -3,6 +3,7 @@
 WeighIn is a TypeScript Action/measurement CLI with a Rust Soroban simulation
 helper. Start with [README](README.md), [architecture](docs/architecture.md),
 [evidence](docs/EVIDENCE.md) and [limitations](docs/KNOWN_LIMITATIONS.md).
+For repository helper utilities, see [the scripts reference](docs/SCRIPTS.md).
 
 ## Install
 
