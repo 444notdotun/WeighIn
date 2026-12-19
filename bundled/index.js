@@ -71478,7 +71478,7 @@ function assertValidMinTtl(value) {
 function assertReusableTtl(args) {
   const { label, contractId, liveUntilLedgerSeq, latestLedger, minTtlLedgers } = args;
   assertValidMinTtl(minTtlLedgers);
-  if (typeof liveUntilLedgerSeq !== "number" || typeof latestLedger !== "number") {
+  if (typeof liveUntilLedgerSeq !== "number" || !Number.isFinite(liveUntilLedgerSeq) || typeof latestLedger !== "number" || !Number.isFinite(latestLedger)) {
     throw new Error(
       `Deployment probe returned no TTL metadata for the ${label} of ${contractId}; cannot verify the ${minTtlLedgers}-ledger minimum window`
     );
@@ -73862,7 +73862,7 @@ function writeReportFile(reportPathInput, headWorkspace, body) {
 function generateFailureReport(errorMessage) {
   const normalizedErrorMessage = errorMessage.replace(/\r\n?/g, "\n");
   const backtickRuns = normalizedErrorMessage.match(/`+/g);
-  const longestBacktickRun = backtickRuns ? Math.max(...backtickRuns.map((run) => run.length)) : 0;
+  const longestBacktickRun = backtickRuns ? Math.max(...backtickRuns.map((run2) => run2.length)) : 0;
   const fence = "`".repeat(Math.max(3, longestBacktickRun + 1));
   return [
     "# WeighIn Resource Benchmark: Unsuccessful Comparison",
