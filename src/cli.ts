@@ -52,6 +52,23 @@ export type CliCommand =
     }
   | { kind: "measure"; options: CliOptions };
 
+export const MINIMUM_NODE_MAJOR_VERSION = 20;
+
+/**
+ * Return the startup error for an unsupported Node.js runtime, or null when
+ * the runtime is supported. Kept pure (the version is injectable) so the
+ * check can be unit-tested with mocked versions.
+ */
+export function nodeVersionError(
+  version: string = process.versions.node,
+): string | null {
+  const major = Number.parseInt(version.split(".")[0] ?? "", 10);
+  if (Number.isNaN(major) || major < MINIMUM_NODE_MAJOR_VERSION) {
+    return `Error: WeighIn requires Node.js version ${MINIMUM_NODE_MAJOR_VERSION} or higher. Current version is ${version}.`;
+  }
+  return null;
+}
+
 const DEFAULT_FIXTURES_PATH = "weighin-fixtures.json";
 const DEFAULT_OUTPUT_PATH = "weighin-results.json";
 const DEFAULT_RPC_URL = "http://localhost:8000/rpc";
@@ -75,6 +92,7 @@ Positional arguments:
   results.json          Results file to write (default: ${DEFAULT_OUTPUT_PATH})
 
 Options:
+  --fixtures <path>     Fixtures file to measure (alternative to the positional argument)
   --rpc-url <url>       Standalone Stellar RPC endpoint (default: ${DEFAULT_RPC_URL})
   --deployment-timeout-seconds <n>
                         Per-transaction deployment confirmation deadline (${DEFAULT_DEPLOYMENT_TIMEOUT_SECONDS}s default; 1-600)
@@ -256,6 +274,16 @@ export function parseArgs(
         );
         continue;
       }
+      if (arg === "--fixtures") {
+        markScalar(arg);
+        if (fixturesPath !== null) {
+          throw new Error(
+            "Ambiguous fixtures configuration: cannot specify a fixtures file both positionally and with --fixtures",
+          );
+        }
+        fixturesPath = nextValue(arg, "--fixtures requires a path");
+        continue;
+      }
       if (arg === "--config") {
         markScalar(arg);
         configPath = nextValue(arg, "--config requires a path");
@@ -298,6 +326,11 @@ export function parseArgs(
     // Track positionals explicitly instead of inferring them from a value.
     positionalCount++;
     if (positionalCount === 1) {
+      if (fixturesPath !== null) {
+        throw new Error(
+          "Ambiguous fixtures configuration: cannot specify a fixtures file both positionally and with --fixtures",
+        );
+      }
       fixturesPath = arg;
     } else if (positionalCount === 2) {
       if (arg === "-") {
@@ -364,6 +397,15 @@ export function parseArgs(
 }
 
 async function main() {
+  // Fail fast on unsupported Node.js versions before any other startup work,
+  // rather than crashing later on modern ES features.
+  const versionError = nodeVersionError();
+  if (versionError !== null) {
+    process.stderr.write(`${versionError}\n`);
+    process.exit(1);
+    return;
+  }
+
   let command: CliCommand;
   try {
     command = parseArgs();
