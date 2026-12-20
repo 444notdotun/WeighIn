@@ -72,6 +72,40 @@ describe("parseArgs local comparison mode", () => {
     ).toThrow("Duplicate option: --base-fixtures");
   });
 
+  describe("parseArgs --fixtures", () => {
+    it("parses the quick-benchmark invocation", () => {
+      const command = parseArgs([
+        "--fixtures",
+        "weighin-fixtures.json",
+        "--config",
+        "weighin.toml",
+      ]);
+
+      expect(command.kind).toBe("measure");
+      if (command.kind !== "measure") return;
+      expect(command.options).toMatchObject({
+        fixturesPath: "weighin-fixtures.json",
+        configPath: "weighin.toml",
+        configExplicit: true,
+      });
+    });
+
+    it("rejects duplicate, missing, and positional-conflicting values", () => {
+      expect(() =>
+        parseArgs(["--fixtures", "one.json", "--fixtures", "two.json"]),
+      ).toThrow("Duplicate option: --fixtures");
+      expect(() => parseArgs(["--fixtures"])).toThrow(
+        "--fixtures requires a path",
+      );
+      expect(() => parseArgs(["--fixtures", "one.json", "two.json"])).toThrow(
+        "Ambiguous fixtures configuration",
+      );
+      expect(() => parseArgs(["one.json", "--fixtures", "two.json"])).toThrow(
+        "Ambiguous fixtures configuration",
+      );
+    });
+  });
+
   it("rejects JSON stdout when BASE/HEAD comparison is enabled", () => {
     expect(() =>
       parseArgs(["--base-fixtures", "base.json", "--json-stdout"]),
