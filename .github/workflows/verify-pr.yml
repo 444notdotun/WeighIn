@@ -47,6 +47,12 @@ jobs:
       - name: Check license headers
         run: node scripts/check-license-headers.js
 
+      - name: Check markdown formatting and links
+        run: node scripts/check-markdown.js
+
+      - name: Check documentation spelling
+        run: npm run spellcheck
+
       - name: Run TypeScript checks
         run: npm run typecheck
 

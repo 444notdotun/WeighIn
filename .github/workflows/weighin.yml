@@ -12,6 +12,10 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -19,6 +23,7 @@ jobs:
   benchmark:
     name: Soroban Resource Benchmark
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     # Default token permissions (read-only) are sufficient.
 
     steps:
