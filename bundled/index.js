@@ -52679,7 +52679,8 @@ function findOwningLock(wasmPath) {
 }
 function parseSdkVersionsFromLock(lockContent) {
   const versions = [];
-  const blocks = lockContent.split(/(?=^\[\[package\]\])/m);
+  const normalized = lockContent.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  const blocks = normalized.split(/(?=^\[\[package\]\])/m);
   for (const block of blocks) {
     if (!/^\[\[package\]\]\nname = "soroban-sdk"\n/.test(block)) continue;
     const m = block.match(/^version = "([^"]+)"/m);
@@ -71137,10 +71138,20 @@ function toScVal(arg) {
   const val = arg.value;
   switch (type) {
     case "symbol":
+      if (typeof val !== "string" || !val.trim()) {
+        throw new Error(
+          "Invalid value for symbol: must be a non-empty string"
+        );
+      }
       return types.ScVal.scvSymbol(val);
     case "string":
       return types.ScVal.scvString(val);
     case "u32":
+      if (!Number.isInteger(val) || val < 0 || val > 4294967295) {
+        throw new TypeError(
+          "Invalid value for u32: must be an integer from 0 to 4294967295"
+        );
+      }
       return types.ScVal.scvU32(val);
     case "i32":
       return types.ScVal.scvI32(val);
