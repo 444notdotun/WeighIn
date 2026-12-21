@@ -280,3 +280,85 @@ fn main() {
         std::process::exit(1);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn contract_code_key(hash: u8) -> LedgerKey {
+        LedgerKey::ContractCode(LedgerKeyContractCode { hash: Hash([hash; 32]) })
+    }
+
+    fn contract_code_entry(hash: u8) -> LedgerEntry {
+        LedgerEntry {
+            last_modified_ledger_seq: 1,
+            data: LedgerEntryData::ContractCode(ContractCodeEntry {
+                ext: ContractCodeEntryExt::V0,
+                hash: Hash([hash; 32]),
+                code: vec![0x00, 0x61, 0x73, 0x6d].try_into().unwrap(),
+            }),
+            ext: LedgerEntryExt::V0,
+        }
+    }
+
+    fn snapshot_with_entries(
+        entries: impl IntoIterator<Item = (LedgerKey, Option<EntryWithLiveUntil>)>,
+    ) -> Snapshot {
+        let entries = entries
+            .into_iter()
+            .map(|(key, value)| {
+                (
+                    key.to_xdr(DEFAULT_XDR_RW_LIMITS).unwrap(),
+                    value,
+                )
+            })
+            .collect();
+        Snapshot {
+            entries,
+            missing: RefCell::new(Vec::new()),
+        }
+    }
+
+    #[test]
+    fn snapshot_get_returns_present_entry() {
+        let key = contract_code_key(1);
+        let entry = Rc::new(contract_code_entry(1));
+        let snapshot = snapshot_with_entries([(key.clone(), Some((entry.clone(), Some(100))) )]);
+
+        let result = snapshot.get(&Rc::new(key));
+
+        assert!(result.is_ok());
+        assert!(Rc::ptr_eq(&result.unwrap().unwrap().0, &entry));
+    }
+
+    #[test]
+    fn snapshot_get_returns_none_for_explicitly_absent_entry() {
+        let key = contract_code_key(2);
+        let snapshot = snapshot_with_entries([(key.clone(), None)]);
+
+        let result = snapshot.get(&Rc::new(key));
+
+        assert!(result.is_ok());
+        assert!(result.unwrap().is_none());
+        assert!(snapshot.missing.borrow().is_empty());
+    }
+
+    #[test]
+    fn snapshot_get_tracks_uncaptured_key() {
+        let key = contract_code_key(3);
+        let snapshot = snapshot_with_entries([]);
+
+        let result = snapshot.get(&Rc::new(key.clone()));
+
+        assert!(matches!(
+            result,
+            Err(error) if error.error.is_code(ScErrorCode::MissingValue)
+        ));
+        assert_eq!(
+            snapshot.missing.borrow().as_slice(),
+            &[key
+                .to_xdr_base64(DEFAULT_XDR_RW_LIMITS)
+                .unwrap()],
+        );
+    }
+}
