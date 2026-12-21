@@ -72,6 +72,29 @@ describe("parseArgs local comparison mode", () => {
     ).toThrow("Duplicate option: --base-fixtures");
   });
 
+  it("rejects blank or whitespace-only --base-fixtures values (#646)", () => {
+    expect(() => parseArgs(["--base-fixtures", " "]))
+      .toThrow("--base-fixtures requires a value");
+    
+    expect(() => parseArgs(["--base-fixtures", "  "]))
+      .toThrow("--base-fixtures requires a value");
+    
+    expect(() => parseArgs(["--base-fixtures", "\t"]))
+      .toThrow("--base-fixtures requires a value");
+  });
+
+  it("accepts valid non-empty --base-fixtures paths", () => {
+    const command = parseArgs([
+      "--base-fixtures",
+      "base-fixtures.json",
+      "head-fixtures.json",
+    ]);
+
+    expect(command.kind).toBe("measure");
+    if (command.kind !== "measure") return;
+    expect(command.options.baseFixturesPath).toBe("base-fixtures.json");
+  });
+
   describe("parseArgs --fixtures", () => {
     it("parses the quick-benchmark invocation", () => {
       const command = parseArgs([
