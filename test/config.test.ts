@@ -109,7 +109,7 @@ describe("loadConfig (TOML parsing & Zod Validation)", () => {
     expect(parseConfig).toThrowError(
       /Failed to parse TOML in policies\/syntax-error\.toml:/,
     );
-    expect(parseConfig).toThrowError(/(?:row|line)\s+\d+/i);
+    expect(parseConfig).toThrowError(/line 2, column 25/i);
   });
 
   it("supports optional filename in validateConfig without breaking default weighin.toml", () => {
