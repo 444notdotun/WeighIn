@@ -290,6 +290,9 @@ export function toScVal(arg: InvocationArg): xdr.ScVal {
       }
       return xdr.ScVal.scvSymbol(val);
     case "string":
+      if (typeof val !== "string") {
+        throw new Error("Invalid value for string: must be string");
+      }
       return xdr.ScVal.scvString(val);
     case "u32":
       if (!Number.isInteger(val) || val < 0 || val > 0xffffffff) {
@@ -299,6 +302,11 @@ export function toScVal(arg: InvocationArg): xdr.ScVal {
       }
       return xdr.ScVal.scvU32(val);
     case "i32":
+      if (!Number.isInteger(val) || val < -2147483648 || val > 2147483647) {
+        throw new TypeError(
+          "Invalid value for i32: must be an integer from -2147483648 to 2147483647",
+        );
+      }
       return xdr.ScVal.scvI32(val);
     case "bool":
       if (typeof val !== "boolean")
