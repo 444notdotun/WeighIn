@@ -71139,12 +71139,13 @@ function toScVal(arg) {
   switch (type) {
     case "symbol":
       if (typeof val !== "string" || !val.trim()) {
-        throw new Error(
-          "Invalid value for symbol: must be a non-empty string"
-        );
+        throw new Error("Invalid value for symbol: must be a non-empty string");
       }
       return types.ScVal.scvSymbol(val);
     case "string":
+      if (typeof val !== "string") {
+        throw new Error("Invalid value for string: must be string");
+      }
       return types.ScVal.scvString(val);
     case "u32":
       if (!Number.isInteger(val) || val < 0 || val > 4294967295) {
@@ -71154,6 +71155,11 @@ function toScVal(arg) {
       }
       return types.ScVal.scvU32(val);
     case "i32":
+      if (!Number.isInteger(val) || val < -2147483648 || val > 2147483647) {
+        throw new TypeError(
+          "Invalid value for i32: must be an integer from -2147483648 to 2147483647"
+        );
+      }
       return types.ScVal.scvI32(val);
     case "bool":
       if (typeof val !== "boolean")
@@ -72169,13 +72175,21 @@ function validateConfig(value, filename = "weighin.toml") {
   if (!parsed.success) throw new Error(formatZodError(parsed.error, filename));
   return parsed.data;
 }
+function formatTomlParseError(error63) {
+  if (!(error63 instanceof Error)) return String(error63);
+  const { line, column } = error63.location?.start ?? {};
+  const position = typeof line === "number" ? ` (line ${line}${typeof column === "number" ? `, column ${column}` : ""})` : "";
+  return `${error63.message}${position}`;
+}
 function loadConfigContent(content, sourcePath) {
   try {
     return validateConfig(TOML.parse(content), sourcePath);
   } catch (error63) {
     if (error63 instanceof Error && error63.message.startsWith("Invalid WeighIn configuration"))
       throw error63;
-    throw new Error(`Failed to parse TOML in ${sourcePath}: ${error63.message}`);
+    throw new Error(
+      `Failed to parse TOML in ${sourcePath}: ${formatTomlParseError(error63)}`
+    );
   }
 }
 function policyContentSha256(content) {
