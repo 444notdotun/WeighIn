@@ -65,6 +65,117 @@ describe("renderComment", () => {
     expect(comment).toContain("**All thresholds passed**");
   });
 
+
+  it("collapses more than five passing benchmarks while keeping violations visible", () => {
+    const diff = createMockDiff(false);
+
+    diff.contracts[0].functions = Array.from(
+      { length: 7 },
+      (_, index) => ({
+        function_name: `function-${index + 1}`,
+        case_id: `id:case-${index + 1}`,
+        hasRegression: false,
+        metrics: [
+          {
+            key: "cpu_instructions" as const,
+            base: { consumed: 100, limit: 1000 },
+            head: { consumed: 100, limit: 1000 },
+            delta: 0,
+            pct: 0,
+            regression: false,
+          },
+        ],
+      }),
+    );
+
+    const violation: Violation = {
+      contract_id: "contract-a",
+      function_name: "function-1",
+      case_id: "id:case-1",
+      metric: "cpu_instructions",
+      delta: 10,
+      pct: 10,
+      rule: "strict_zero_tolerance",
+      message: "CPU instruction threshold exceeded",
+    };
+
+    const comment = renderComment(
+      diff,
+      [violation],
+      "main",
+      "abcdef123",
+    );
+
+    const passingSectionStart = comment.indexOf(
+      "<details><summary>View Passing Benchmarks</summary>",
+    );
+
+    const failingBenchmarkPosition = comment.indexOf(
+      "#### `function-1 / id:case-1`",
+    );
+
+    expect(passingSectionStart).toBeGreaterThan(-1);
+    expect(failingBenchmarkPosition).toBeGreaterThan(-1);
+
+    // The failing benchmark must remain outside the passing details block.
+    expect(failingBenchmarkPosition).toBeLessThan(
+      passingSectionStart,
+    );
+
+    expect(comment).toContain(
+      "CPU instruction threshold exceeded",
+    );
+
+    expect(comment).toContain("function-2 / id:case-2");
+    expect(comment).toContain("function-7 / id:case-7");
+
+    // Every benchmark is still present in the report.
+    expect(comment.match(/#### `function-/g)).toHaveLength(7);
+
+    expect(comment).toContain("</details>");
+    expect(comment).toContain("<!-- weighin-report -->");
+  });
+
+  it("does not collapse five or fewer passing benchmarks", () => {
+    const diff = createMockDiff(false);
+
+    diff.contracts[0].functions = Array.from(
+      { length: 5 },
+      (_, index) => ({
+        function_name: `passing-${index + 1}`,
+        case_id: `id:case-${index + 1}`,
+        hasRegression: false,
+        metrics: [
+          {
+            key: "cpu_instructions" as const,
+            base: { consumed: 100, limit: 1000 },
+            head: { consumed: 100, limit: 1000 },
+            delta: 0,
+            pct: 0,
+            regression: false,
+          },
+        ],
+      }),
+    );
+
+    const comment = renderComment(
+      diff,
+      [],
+      "main",
+      "abcdef123",
+    );
+
+    expect(comment).not.toContain(
+      "<details><summary>View Passing Benchmarks</summary>",
+    );
+
+    for (let index = 1; index <= 5; index++) {
+      expect(comment).toContain(`passing-${index}`);
+    }
+  });
+
+  
+  
   it("renders a success status when there are regressions but no threshold violations", () => {
     const diff = createMockDiff(true);
     const comment = renderComment(diff, [], "main", "abcdef123");
