@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "purpose": "verifiable WeighIn package build provenance",
-  "source_revision": "44fce02a7a5f7f34438f45b3c21d48668fa37b73",
+  "source_revision": "a084435f0b92960f4b0864d676226bc904128198",
   "tools": {
     "node": "v22.20.0",
     "npm": "unavailable"
@@ -29,7 +29,7 @@
     },
     {
       "path": "native/simulation/src/main.rs",
-      "sha256": "649143145cb599c4a95ae1c85bfb08b7b5fa1217809825579167354dd8118ae6"
+      "sha256": "0c839c6f7c26d3646979b78fd93466baa5bdad89064713d385d0ddda7de385b7"
     },
     {
       "path": "package-lock.json",
