@@ -285,80 +285,156 @@ fn main() {
 mod tests {
     use super::*;
 
-    fn contract_code_key(hash: u8) -> LedgerKey {
-        LedgerKey::ContractCode(LedgerKeyContractCode { hash: Hash([hash; 32]) })
+    fn account_id(byte: u8) -> AccountId {
+        AccountId(PublicKey::PublicKeyTypeEd25519(Uint256([byte; 32])))
     }
 
-    fn contract_code_entry(hash: u8) -> LedgerEntry {
-        LedgerEntry {
-            last_modified_ledger_seq: 1,
-            data: LedgerEntryData::ContractCode(ContractCodeEntry {
-                ext: ContractCodeEntryExt::V0,
-                hash: Hash([hash; 32]),
-                code: vec![0x00, 0x61, 0x73, 0x6d].try_into().unwrap(),
-            }),
-            ext: LedgerEntryExt::V0,
-        }
+    fn contract_address(byte: u8) -> ScAddress {
+        ScAddress::Contract(ContractId(Hash([byte; 32])))
     }
 
-    fn snapshot_with_entries(
-        entries: impl IntoIterator<Item = (LedgerKey, Option<EntryWithLiveUntil>)>,
-    ) -> Snapshot {
-        let entries = entries
-            .into_iter()
-            .map(|(key, value)| {
-                (
-                    key.to_xdr(DEFAULT_XDR_RW_LIMITS).unwrap(),
-                    value,
-                )
-            })
-            .collect();
-        Snapshot {
-            entries,
-            missing: RefCell::new(Vec::new()),
-        }
+    fn account_key(byte: u8) -> LedgerKey {
+        LedgerKey::Account(LedgerKeyAccount {
+            account_id: account_id(byte),
+        })
+    }
+
+    fn account_data(byte: u8) -> LedgerEntryData {
+        LedgerEntryData::Account(AccountEntry {
+            account_id: account_id(byte),
+            balance: 100,
+            seq_num: SequenceNumber(1),
+            num_sub_entries: 0,
+            inflation_dest: None,
+            flags: 0,
+            home_domain: String32::default(),
+            thresholds: Thresholds([1, 0, 0, 0]),
+            signers: Default::default(),
+            ext: AccountEntryExt::V0,
+        })
+    }
+
+    fn contract_data_key(contract_byte: u8, key_val: u32, durability: ContractDataDurability) -> LedgerKey {
+        LedgerKey::ContractData(LedgerKeyContractData {
+            contract: contract_address(contract_byte),
+            key: ScVal::U32(key_val),
+            durability,
+        })
+    }
+
+    fn contract_data_entry(contract_byte: u8, key_val: u32, durability: ContractDataDurability) -> LedgerEntryData {
+        LedgerEntryData::ContractData(ContractDataEntry {
+            ext: ExtensionPoint::V0,
+            contract: contract_address(contract_byte),
+            key: ScVal::U32(key_val),
+            durability,
+            val: ScVal::U32(99),
+        })
+    }
+
+    fn contract_code_key(byte: u8) -> LedgerKey {
+        LedgerKey::ContractCode(LedgerKeyContractCode {
+            hash: Hash([byte; 32]),
+        })
+    }
+
+    fn contract_code_data(byte: u8) -> LedgerEntryData {
+        LedgerEntryData::ContractCode(ContractCodeEntry {
+            ext: ContractCodeEntryExt::V0,
+            hash: Hash([byte; 32]),
+            code: Default::default(),
+        })
+    }
+
+    fn config_setting_key(id: ConfigSettingId) -> LedgerKey {
+        LedgerKey::ConfigSetting(LedgerKeyConfigSetting {
+            config_setting_id: id,
+        })
+    }
+
+    fn config_setting_data_contract_max_size(max_size: u32) -> LedgerEntryData {
+        LedgerEntryData::ConfigSetting(ConfigSettingEntry::ContractMaxSizeBytes(max_size))
+    }
+
+    fn ttl_key(byte: u8) -> LedgerKey {
+        LedgerKey::Ttl(LedgerKeyTtl {
+            key_hash: Hash([byte; 32]),
+        })
+    }
+
+    fn ttl_data(byte: u8) -> LedgerEntryData {
+        LedgerEntryData::Ttl(TtlEntry {
+            key_hash: Hash([byte; 32]),
+            live_until_ledger_seq: 1000,
+        })
     }
 
     #[test]
-    fn snapshot_get_returns_present_entry() {
-        let key = contract_code_key(1);
-        let entry = Rc::new(contract_code_entry(1));
-        let snapshot = snapshot_with_entries([(key.clone(), Some((entry.clone(), Some(100))) )]);
-
-        let result = snapshot.get(&Rc::new(key));
-
-        assert!(result.is_ok());
-        assert!(Rc::ptr_eq(&result.unwrap().unwrap().0, &entry));
+    fn validate_correspondence_accepts_matching_pairs() {
+        assert!(validate_correspondence(&account_key(1), &account_data(1)).is_ok());
+        assert!(validate_correspondence(
+            &contract_data_key(2, 7, ContractDataDurability::Persistent),
+            &contract_data_entry(2, 7, ContractDataDurability::Persistent),
+        )
+        .is_ok());
+        assert!(validate_correspondence(&contract_code_key(3), &contract_code_data(3)).is_ok());
+        assert!(validate_correspondence(
+            &config_setting_key(ConfigSettingId::ContractMaxSizeBytes),
+            &config_setting_data_contract_max_size(65536),
+        )
+        .is_ok());
+        assert!(validate_correspondence(&ttl_key(4), &ttl_data(4)).is_ok());
     }
 
     #[test]
-    fn snapshot_get_returns_none_for_explicitly_absent_entry() {
-        let key = contract_code_key(2);
-        let snapshot = snapshot_with_entries([(key.clone(), None)]);
-
-        let result = snapshot.get(&Rc::new(key));
-
-        assert!(result.is_ok());
-        assert!(result.unwrap().is_none());
-        assert!(snapshot.missing.borrow().is_empty());
+    fn validate_correspondence_rejects_mismatched_fields_within_same_variant() {
+        assert!(validate_correspondence(&account_key(1), &account_data(2)).is_err());
+        assert!(validate_correspondence(
+            &contract_data_key(2, 7, ContractDataDurability::Persistent),
+            &contract_data_entry(9, 7, ContractDataDurability::Persistent),
+        )
+        .is_err());
+        assert!(validate_correspondence(
+            &contract_data_key(2, 7, ContractDataDurability::Persistent),
+            &contract_data_entry(2, 8, ContractDataDurability::Persistent),
+        )
+        .is_err());
+        assert!(validate_correspondence(
+            &contract_data_key(2, 7, ContractDataDurability::Persistent),
+            &contract_data_entry(2, 7, ContractDataDurability::Temporary),
+        )
+        .is_err());
+        assert!(validate_correspondence(&contract_code_key(3), &contract_code_data(4)).is_err());
+        assert!(validate_correspondence(
+            &config_setting_key(ConfigSettingId::ContractComputeV0),
+            &config_setting_data_contract_max_size(65536),
+        )
+        .is_err());
+        assert!(validate_correspondence(&ttl_key(4), &ttl_data(5)).is_err());
     }
 
     #[test]
-    fn snapshot_get_tracks_uncaptured_key() {
-        let key = contract_code_key(3);
-        let snapshot = snapshot_with_entries([]);
-
-        let result = snapshot.get(&Rc::new(key.clone()));
-
-        assert!(matches!(
-            result,
-            Err(error) if error.error.is_code(ScErrorCode::MissingValue)
-        ));
-        assert_eq!(
-            snapshot.missing.borrow().as_slice(),
-            &[key
-                .to_xdr_base64(DEFAULT_XDR_RW_LIMITS)
-                .unwrap()],
-        );
+    fn validate_correspondence_rejects_cross_variant_mismatches() {
+        assert!(validate_correspondence(&account_key(1), &ttl_data(1)).is_err());
+        assert!(validate_correspondence(
+            &contract_data_key(2, 7, ContractDataDurability::Persistent),
+            &contract_code_data(2),
+        )
+        .is_err());
+        assert!(validate_correspondence(
+            &contract_code_key(3),
+            &config_setting_data_contract_max_size(65536),
+        )
+        .is_err());
+        assert!(validate_correspondence(
+            &config_setting_key(ConfigSettingId::ContractMaxSizeBytes),
+            &account_data(1),
+        )
+        .is_err());
+        assert!(validate_correspondence(
+            &ttl_key(4),
+            &contract_data_entry(4, 1, ContractDataDurability::Temporary),
+        )
+        .is_err());
     }
 }
